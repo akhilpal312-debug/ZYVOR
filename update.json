@@ -1,0 +1,6 @@
+{
+  "versionCode": 4,
+  "versionName": "1.0.3",
+  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.3.apk",
+  "notes": "Search results open their details again, the bottom bar has a Search tab, the home greeting takes your own name, ZYVOR asks for a rating, and the app now checks for updates on launch."
+}
