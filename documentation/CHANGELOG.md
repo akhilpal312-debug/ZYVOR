@@ -3,6 +3,22 @@
 All notable changes to ZYVOR. Format loosely follows Keep a Changelog; versions follow the Android
 `versionCode` ordering.
 
+## [1.0.4] — 2026-12-02 · versionCode 5
+
+Same application ID and signing key, installs over 1.0.0–1.0.3.
+
+### Added
+- **Video Enhance** in the player settings: a GPU contrast, brightness and saturation lift applied
+  before the frame reaches the screen. The choice is remembered (`player-preferences`), applies to the
+  next video as well, and turning it on during playback keeps the current position. Streams that cannot
+  take the effect pipeline fall back to normal playback.
+- Themed (monochrome) launcher icon so the Z mark is used on Android 13+ themed home screens too.
+
+### Changed
+- Branding sweep: launcher icon, round icon, themed icon, in-app mark, splash, drawer, search header,
+  settings and About all use the supplied chrome-Z artwork; no legacy mark remains in the app.
+- Device screenshots published under `docs/screenshots/` and linked from the README.
+
 ## [1.0.3] — 2026-12-02 · versionCode 4
 
 ### Added

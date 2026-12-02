@@ -47,6 +47,7 @@ internal fun NativeStreamPlayer(
     startPositionMs: Long = 0,
     onReleasePosition: (Long, Long) -> Unit = { _, _ -> },
     playbackSpeed: Float = 1f,
+    videoEnhance: Boolean = false,
     resizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_FIT,
     subtitleFontSizeSp: Float = 20f,
     subtitleOpacity: Float = 1f,
@@ -84,6 +85,9 @@ internal fun NativeStreamPlayer(
             .setMediaSourceFactory(mediaSourceFactory)
             .build()
             .apply {
+                // The effect pipeline has to exist before prepare() so the toggle can be
+                // switched during playback without rebuilding the player.
+                applyVideoEnhance(videoEnhance)
                 val uri = Uri.parse(url)
                 val mediaItemBuilder = MediaItem.Builder()
                     .setUri(uri)
@@ -152,6 +156,10 @@ internal fun NativeStreamPlayer(
         player.setPlaybackParameters(PlaybackParameters(playbackSpeed))
     }
 
+    androidx.compose.runtime.LaunchedEffect(player, videoEnhance) {
+        player.applyVideoEnhance(videoEnhance)
+    }
+
     var videoView by remember { mutableStateOf<TextureView?>(null) }
     val ambientCallback by rememberUpdatedState(onAmbientFrame)
     LaunchedEffect(videoView, player, onAmbientFrame != null) {
@@ -190,6 +198,27 @@ internal fun NativeStreamPlayer(
         },
         onRelease = { it.player = null },
     )
+}
+
+/**
+ * Video Enhance: a contrast, brightness and saturation lift applied on the GPU before the
+ * frame reaches the surface. Unsupported by DRM streams and extension renderers, so any
+ * failure falls back to normal playback instead of breaking it.
+ */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+internal fun Player.applyVideoEnhance(enabled: Boolean) {
+    val exo = this as? ExoPlayer ?: return
+    val effects: List<androidx.media3.common.Effect> =
+        if (enabled) {
+            listOf(
+                androidx.media3.effect.Contrast(0.16f),
+                androidx.media3.effect.Brightness(0.05f),
+                androidx.media3.effect.HslAdjustment.Builder().adjustSaturation(12f).build(),
+            )
+        } else {
+            emptyList()
+        }
+    runCatching { exo.setVideoEffects(effects) }
 }
 
 private fun PlayerView.applySubtitleStyle(sizeSp: Float, opacity: Float, bottomPadding: Float) {

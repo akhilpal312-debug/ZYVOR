@@ -60,9 +60,9 @@ On launch ZYVOR asks the repository for the newest build:
 
    ```json
    {
-     "versionCode": 4,
-     "versionName": "1.0.3",
-     "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.3.apk",
+     "versionCode": 5,
+     "versionName": "1.0.4",
+     "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.4.apk",
      "notes": "What changed in this build"
    }
    ```
@@ -78,9 +78,8 @@ found, nothing is shown at launch, and **More → Check for updates** reports th
 Both sources need to be reachable from the phone. No token, account or backend is involved, and the app
 sends nothing about the device.
 
-The current APK is hosted on the `release-assets` branch as `ZYVOR-1.0.3.apk` (43,955,314 bytes,
-SHA-256 `679bb54b…188df0`); the published `v1.0.3` release body links to it. A release asset can be used
-instead — just point `apkUrl` at it.
+Each APK is hosted on the `release-assets` branch (`ZYVOR-1.0.3.apk`, `ZYVOR-1.0.4.apk`, …) and the
+matching release body links to it. A release asset can be used instead — just point `apkUrl` at it.
 
 > Until `update.json` (or a release) is published on `main`, the checker has nothing to compare
 > against and will correctly report that the app is up to date.

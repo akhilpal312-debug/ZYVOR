@@ -12,11 +12,23 @@ new identity, a new interface, a new search engine and a hardened release config
 |---|---|
 | Application name | ZYVOR |
 | Application ID | `com.akhilpal.zyvor` (permanent) |
-| Version | 1.0.3 (versionCode 4) |
+| Version | 1.0.4 (versionCode 5) |
 | Min / target SDK | 24 / 35 |
 | Language | Kotlin 2.2 · Jetpack Compose |
 | Player | AndroidX Media3 (ExoPlayer) 1.5.1 |
 | Developer | Akhil Pal — [GitHub](https://github.com/akhilpal312-debug) · [Instagram](https://www.instagram.com/iamakhil_yt/) |
+
+---
+
+## Screenshots
+
+| Home | Sources drawer | Search |
+|---|---|---|
+| ![Home](docs/screenshots/01-home.jpg) | ![Sources](docs/screenshots/02-sources.jpg) | ![Search](docs/screenshots/03-search.jpg) |
+
+| Search results | Title details | Episodes |
+|---|---|---|
+| ![Search results](docs/screenshots/04-search-results.jpg) | ![Details](docs/screenshots/05-details.jpg) | ![Episodes](docs/screenshots/06-episodes.jpg) |
 
 ---
 
@@ -31,6 +43,7 @@ release/
   upgrade-test/          v1.0.0 APK used as the upgrade baseline
   signing/               Release keystore + backup instructions (NOT for public distribution)
 documentation/           Build, update, provider, security, test and known-issue reports
+docs/screenshots/        Device screenshots used above
 ```
 
 ## What changed from MOME Movies

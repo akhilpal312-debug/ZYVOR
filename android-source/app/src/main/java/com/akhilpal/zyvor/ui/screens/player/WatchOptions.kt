@@ -458,6 +458,8 @@ internal fun WatchOptions(
     toggleRepeat: () -> Unit,
     toggleAutoplay: () -> Unit,
     setSleep: (Int) -> Unit,
+    videoEnhance: Boolean = false,
+    toggleVideoEnhance: () -> Unit = {},
     onOpenCast: (() -> Unit)? = null,
     palette: SynopsisPalette? = null,
 ) {
@@ -480,6 +482,13 @@ internal fun WatchOptions(
                 }
                 Option(WatchMenu.SOURCES.title, hasSubmenu = true, icon = R.drawable.provider_sources, palette = palette) { open(WatchMenu.SOURCES) }
                 Option(WatchMenu.RESIZE.title, hasSubmenu = true, icon = R.drawable.ic_aspect_ratio, palette = palette) { open(WatchMenu.RESIZE) }
+                Option(
+                    label = "Video Enhance",
+                    selected = videoEnhance,
+                    icon = R.drawable.ic_settings_streaming_quality,
+                    palette = palette,
+                    click = toggleVideoEnhance,
+                )
                 Option(WatchMenu.SLEEP.title, hasSubmenu = true, icon = R.drawable.ic_sleep_timer, palette = palette) { open(WatchMenu.SLEEP) }
                 if (choices.isNotEmpty()) {
                     Option("Up next", hasSubmenu = true, icon = R.drawable.queue_music, palette = palette) { open(WatchMenu.QUEUE) }

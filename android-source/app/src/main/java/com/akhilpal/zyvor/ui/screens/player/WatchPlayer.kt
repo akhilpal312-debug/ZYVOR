@@ -188,6 +188,7 @@ internal fun WatchScreen(
     var audioOnly by remember { mutableStateOf(false) }
     var repeat by remember { mutableStateOf(false) }
     var autoplay by remember { mutableStateOf(prefs.getBoolean("autoNext", true)) }
+    var enhance by remember { mutableStateOf(prefs.getBoolean("videoEnhance", false)) }
     var sleepUntil by remember { mutableLongStateOf(0L) }
     var menu by remember(source.resumeKey) { mutableStateOf<WatchMenu?>(null) }
     var showCastSheet by remember(source.resumeKey) { mutableStateOf(false) }
@@ -520,13 +521,14 @@ internal fun WatchScreen(
                             }
                         }
                     if (media != null && media.url.isNotBlank())
-                        key(source.resumeKey, media.url, media.headers, attempt) {
+                        key(source.resumeKey, media.url, media.headers, attempt, enhance) {
                             NativeStreamPlayer(
                                 url = media.url,
                                 headers = media.headers,
                                 subtitles = media.subtitles,
                                 streamType = media.type,
                                 playbackSpeed = if (boost) 2f else speed,
+                                videoEnhance = enhance,
                                 resizeMode = resize,
                                 subtitleFontSizeSp = prefs.getFloat("captionSize", 16f),
                                 subtitleOpacity = prefs.getFloat("captionOpacity", 1f),
@@ -706,6 +708,14 @@ internal fun WatchScreen(
             },
             toggleMute = { muted = !muted },
             toggleAudioOnly = { audioOnly = !audioOnly },
+            videoEnhance = enhance,
+            toggleVideoEnhance = {
+                val turningOn = !enhance
+                // Turning it on rebuilds the player, so keep the current position.
+                if (turningOn) engine?.currentPosition?.takeIf { it > 0 }?.let { pendingSeek = it }
+                enhance = turningOn
+                prefs.edit().putBoolean("videoEnhance", enhance).apply()
+            },
             toggleRepeat = { repeat = !repeat },
             toggleAutoplay = {
                 autoplay = !autoplay
