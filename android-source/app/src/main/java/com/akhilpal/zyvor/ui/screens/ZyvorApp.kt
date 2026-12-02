@@ -15,12 +15,14 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.akhilpal.zyvor.BuildConfig
 import com.akhilpal.zyvor.Movie
 import com.akhilpal.zyvor.ContinueWatchingEntry
 import com.akhilpal.zyvor.PlaybackProgress
@@ -31,8 +33,11 @@ import com.akhilpal.zyvor.ProviderContentRef
 import com.akhilpal.zyvor.ProviderWatchlistStore
 import com.akhilpal.zyvor.ResumeMedia
 import com.akhilpal.zyvor.Source
+import com.akhilpal.zyvor.backend.update.ZyvorUpdate
+import com.akhilpal.zyvor.backend.update.ZyvorUpdateChecker
 import com.akhilpal.zyvor.fetchPopular
 import java.io.File
+import kotlinx.coroutines.launch
 
 internal val accent = Color.White
 internal val ink = ZyvorBlack
@@ -96,6 +101,10 @@ fun ZyvorApp() {
     val ratingStore = remember(context) { RatingStore(context) }
     var myRating by remember { mutableIntStateOf(ratingStore.stars()) }
     var ratingPrompt by remember { mutableStateOf(false) }
+    var availableUpdate by remember { mutableStateOf<ZyvorUpdate?>(null) }
+    var updateChecked by remember { mutableStateOf(false) }
+    var updateCheckResult by remember { mutableStateOf<String?>(null) }
+    val updateScope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         ratingStore.registerLaunch()
         if (ratingStore.shouldPrompt()) ratingPrompt = true
@@ -158,6 +167,14 @@ fun ZyvorApp() {
             error = failure.localizedMessage ?: "Catalog unavailable"
         } finally {
             loading = false
+        }
+    }
+    LaunchedEffect(showSplash, showOnboarding) {
+        // Runs once the splash and onboarding are out of the way, even when every
+        // provider failed: an update check must not depend on provider health.
+        if (!updateChecked && !showSplash && !showOnboarding) {
+            updateChecked = true
+            availableUpdate = ZyvorUpdateChecker.latest()
         }
     }
     val back = { when {
@@ -445,6 +462,16 @@ fun ZyvorApp() {
                     lightMode = lightMode,
                     onToggleTheme = toggleTheme,
                     onRate = { ratingPrompt = true },
+                    onCheckUpdates = {
+                        updateScope.launch {
+                            val update = ZyvorUpdateChecker.latest()
+                            if (update == null) {
+                                updateCheckResult = "ZYVOR ${BuildConfig.VERSION_NAME} is the latest version."
+                            } else {
+                                availableUpdate = update
+                            }
+                        }
+                    },
                 )
                 providersReady -> screenStateHolder.SaveableStateProvider("provider-home-$activeProviderValue") {
                     ProviderHomeScreen(
@@ -528,6 +555,19 @@ fun ZyvorApp() {
             onSelectDownloads = { drawerOpen = false; tab = Tab.Downloads },
             onSelectSettings = { drawerOpen = false; providerManagerPage = false; tab = Tab.More },
             onManageProviders = { drawerOpen = false; tab = Tab.More; moreRoute = "providers" },
+        )
+    }
+    availableUpdate?.let { update ->
+        if (!showSplash && !showOnboarding) {
+            ZyvorUpdateDialog(update) { availableUpdate = null }
+        }
+    }
+    updateCheckResult?.let { message ->
+        ZyvorAlert(
+            onDismissRequest = { updateCheckResult = null },
+            title = { Text("Updates") },
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = { updateCheckResult = null }) { Text("Close") } },
         )
     }
     if (ratingPrompt && !showSplash && !showOnboarding) {

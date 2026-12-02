@@ -23,8 +23,8 @@ whether an update is accepted.
 1. **Bump the version** in `android-source/app/build.gradle.kts`:
 
    ```kotlin
-   versionCode = 3          // must be > every published versionCode
-   versionName = "1.0.2"
+   versionCode = 4          // must be > every published versionCode
+   versionName = "1.0.3"
    ```
 
 2. **Confirm the signing config is loaded** — `android-source/keystore.properties` exists (or the
@@ -47,9 +47,41 @@ whether an update is accepted.
    and the versionCode must be the new one.
 5. Copy `app-release.apk` → `release/ZYVOR.apk`, `app-release.aab` → `release/ZYVOR.aab`, update
    `release/SHA256SUMS.txt`, add an entry to `documentation/CHANGELOG.md`.
-6. Tag the commit (`v1.0.2`) and attach the APK to the GitHub release.
+6. Tag the commit (`v1.0.3`) and attach the APK to the GitHub release.
+7. Update `update.json` in the repository root with the new `versionCode`, `versionName`, download
+   `apkUrl` and notes, and commit it to `main` (see §3).
 
-## 3. Upgrading an installed ZYVOR
+## 3. Publishing an update the app can see
+
+On launch ZYVOR asks the repository for the newest build:
+
+1. `https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/main/update.json` — preferred. It is a
+   four-field file:
+
+   ```json
+   {
+     "versionCode": 4,
+     "versionName": "1.0.3",
+     "apkUrl": "https://github.com/akhilpal312-debug/ZYVOR/releases/download/v1.0.3/ZYVOR.apk",
+     "notes": "What changed in this build"
+   }
+   ```
+
+   The app prompts only when `versionCode` (or, if absent, `versionName`) is newer than the installed
+   build, so the file can be published ahead of time without nagging current users.
+2. If `update.json` is missing (`404`), the latest published GitHub release is used: its tag is the
+   version, and its first `.apk` asset is the download.
+
+The dialog opens `apkUrl` in the browser; it never installs anything by itself. If no newer version is
+found, nothing is shown at launch, and **More → Check for updates** reports that the app is current.
+
+Both sources need to be reachable from the phone. No token, account or backend is involved, and the app
+sends nothing about the device.
+
+> Until `update.json` (or a release) is published on `main`, the checker has nothing to compare
+> against and will correctly report that the app is up to date.
+
+## 4. Upgrading an installed ZYVOR
 
 With the APK: open the new `ZYVOR.apk` on the device and tap **Update** (Android shows “Update”, not
 “Install”, when the signature and package match). User data is kept.
@@ -60,20 +92,21 @@ What survives an update: preferences (DataStore/SharedPreferences), watchlist, w
 records, provider settings, search history. Downloaded media files stay in app-specific storage and
 are not touched by the installer.
 
-## 4. Version history and the shipped upgrade pair
+## 5. Version history and the shipped upgrade pair
 
 | Build | versionCode | File | Role |
 |---|---|---|---|
 | 1.0.0 | 1 | `release/upgrade-test/ZYVOR-1.0.0.apk` | First ZYVOR build (upgrade baseline) |
 | 1.0.1 | 2 | superseded | Previous release |
-| 1.0.2 | 3 | `release/ZYVOR.apk`, `release/ZYVOR.aab` | Current release — install over 1.0.0 or 1.0.1 |
+| 1.0.2 | 3 | superseded | Search fix, Search tab, name, ratings, new marks |
+| 1.0.3 | 4 | `release/ZYVOR.apk`, `release/ZYVOR.aab` | Current release — install over 1.0.0, 1.0.1 or 1.0.2 |
 
 The two files are produced by the same key and package. The upgrade path was validated structurally
 (identical certificate, same application ID, versionCode 1 → 3, no manifest or signature conflicts);
 it could **not** be executed on a physical device or emulator in this build environment — see
 `KNOWN_ISSUES.md` (KI-01).
 
-## 5. If you ever *must* replace the key
+## 6. If you ever *must* replace the key
 
 You cannot. Android has no key rotation for sideloaded apps. A new key means a new application ID,
 which means a new app: users must uninstall and reinstall, and data is lost unless it is exported

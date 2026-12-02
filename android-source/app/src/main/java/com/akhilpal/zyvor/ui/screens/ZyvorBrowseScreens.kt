@@ -243,6 +243,7 @@ internal fun MoreScreen(
     lightMode: Boolean,
     onToggleTheme: () -> Unit,
     onRate: () -> Unit = {},
+    onCheckUpdates: () -> Unit = {},
 ) {
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding().springEdge(),
@@ -294,6 +295,7 @@ internal fun MoreScreen(
         item {
             MoreRow("About ZYVOR", R.drawable.ic_settings_about) { onOpen(MorePage.About) }
             MoreRow("Rate ZYVOR", "star") { onRate() }
+            MoreRow("Check for updates", "download") { onCheckUpdates() }
             MoreRow("Help & Support", R.drawable.ic_settings_notifications) { onOpen(MorePage.Help) }
             MoreRow(if (lightMode) "Switch to dark theme" else "Switch to light theme",
                 if (lightMode) "moon" else "sun") { onToggleTheme() }

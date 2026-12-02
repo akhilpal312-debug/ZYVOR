@@ -31,8 +31,8 @@ android {
         applicationId = "com.akhilpal.zyvor"
         minSdk = 24
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "1.0.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resourceConfigurations += listOf("en")
         // TMDB metadata key. Not stored in source: it comes from keystore.properties

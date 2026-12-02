@@ -3,6 +3,15 @@
 All notable changes to ZYVOR. Format loosely follows Keep a Changelog; versions follow the Android
 `versionCode` ordering.
 
+## [1.0.3] — 2026-12-02 · versionCode 4
+
+### Added
+- **In-app update check on launch.** The app reads `update.json` from the project repository (falling back
+  to the latest GitHub release) and, when a newer version exists, shows an “Update available” dialog
+  with the release notes and an Update button that opens the download. Nothing installs silently.
+- “Check for updates” in More, which reports “you are on the latest version” when there is nothing newer.
+- Repository `update.json` manifest for publishing a release.
+
 ## [1.0.2] — 2026-12-02 · versionCode 3
 
 Update to 1.0.1: same application ID and signing key, so it installs over the previous release.

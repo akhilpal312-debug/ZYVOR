@@ -95,7 +95,7 @@ $BT/aapt2 dump badging release/ZYVOR.apk | head -5
 $BT/aapt2 dump badging release/ZYVOR.apk | grep -E "package:|sdkVersion|targetSdk"
 ```
 
-Expected: `package: name='com.akhilpal.zyvor' versionCode='3' versionName='1.0.2'`, four signature
+Expected: `package: name='com.akhilpal.zyvor' versionCode='4' versionName='1.0.3'`, four signature
 schemes verified, SHA-256 certificate digest matching the value in
 `release/signing/secure-key-backup-instructions.md`.
 

@@ -103,3 +103,16 @@ to “cosmetic” to make the release look cleaner.
 * **Severity:** None
 * **Blocks release:** No
 * **Status:** Informational — `release/upgrade-test/ZYVOR-1.0.0.apk` is the baseline, not a release
+
+---
+
+### KI-10 — The launch update prompt needs a published newer build
+* **Component:** in-app update check
+* **Root cause:** the app compares the installed build with `update.json` on the repository `main`
+  branch (or the latest GitHub release). Until a newer manifest entry or release exists, there is no
+  update to offer, so the dialog correctly stays hidden.
+* **Severity:** Low
+* **Blocks release:** No
+* **Fix:** publish `update.json` with a higher `versionCode` and a working `apkUrl` (see
+  `UPDATE_GUIDE.md` §3), then open the app.
+* **Status:** Open — behaviour by design, verified in code only (no device in the build environment).
