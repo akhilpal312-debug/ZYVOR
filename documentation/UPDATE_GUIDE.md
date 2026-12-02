@@ -102,7 +102,9 @@ are not touched by the installer.
 | 1.0.0 | 1 | `release/upgrade-test/ZYVOR-1.0.0.apk` | First ZYVOR build (upgrade baseline) |
 | 1.0.1 | 2 | superseded | Previous release |
 | 1.0.2 | 3 | superseded | Search fix, Search tab, name, ratings, new marks |
-| 1.0.3 | 4 | `release/ZYVOR.apk`, `release/ZYVOR.aab` | Current release — install over 1.0.0, 1.0.1 or 1.0.2 |
+| 1.0.3 | 4 | superseded | In-app update check on launch |
+| 1.0.4 | 5 | superseded | Video Enhance, themed icon, screenshots |
+| 1.0.5 | 6 | `release/ZYVOR.apk`, `release/ZYVOR.aab` | Current release — chrome Z on the home screen and launch screen |
 
 The two files are produced by the same key and package. The upgrade path was validated structurally
 (identical certificate, same application ID, versionCode 1 → 3, no manifest or signature conflicts);
