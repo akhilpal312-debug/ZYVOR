@@ -3,6 +3,24 @@
 All notable changes to ZYVOR. Format loosely follows Keep a Changelog; versions follow the Android
 `versionCode` ordering.
 
+## [1.0.6] — 2026-12-02 · versionCode 7
+
+Same application ID and signing key, installs over 1.0.0–1.0.5.
+
+### Changed
+- **Startup animation replaced.** The old Compose logo-reveal splash (mark, wordmark, sheen sweep,
+  tagline) is gone. The supplied cinematic intro now plays once on every launch — fullscreen on black,
+  original aspect ratio with letterboxing, muted, no playback controls — and only then does the app
+  continue to the Home screen.
+- Playback is Media3/ExoPlayer (already the app's player): the file is a compressed `res/raw` asset
+  prepared off the layout path, released as soon as the splash leaves the composition, paused when the
+  app is backgrounded and resumed when it returns. A 15 s safety timeout and an error fallback to the
+  static Z mark keep startup safe if decoding fails.
+
+### Removed
+- The obsolete splash animation logic (Animatable reveal, infinite sheen, staged text fade) and its
+  hand-rolled timing. Video Enhance and all in-app loading indicators are untouched.
+
 ## [1.0.5] — 2026-12-02 · versionCode 6
 
 Same application ID and signing key, installs over 1.0.0–1.0.4.

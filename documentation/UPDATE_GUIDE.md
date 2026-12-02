@@ -60,9 +60,9 @@ On launch ZYVOR asks the repository for the newest build:
 
    ```json
    {
-     "versionCode": 6,
-     "versionName": "1.0.5",
-     "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.5.apk",
+     "versionCode": 7,
+     "versionName": "1.0.6",
+     "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.6.apk",
      "notes": "What changed in this build"
    }
    ```
@@ -104,7 +104,8 @@ are not touched by the installer.
 | 1.0.2 | 3 | superseded | Search fix, Search tab, name, ratings, new marks |
 | 1.0.3 | 4 | superseded | In-app update check on launch |
 | 1.0.4 | 5 | superseded | Video Enhance, themed icon, screenshots |
-| 1.0.5 | 6 | `release/ZYVOR.apk`, `release/ZYVOR.aab` | Current release — chrome Z on the home screen and launch screen |
+| 1.0.5 | 6 | superseded | chrome Z on the home screen and launch screen |
+| 1.0.6 | 7 | `release/ZYVOR.apk`, `release/ZYVOR.aab` | Current release — cinematic startup video replaces the old splash animation |
 
 The two files are produced by the same key and package. The upgrade path was validated structurally
 (identical certificate, same application ID, versionCode 1 → 3, no manifest or signature conflicts);

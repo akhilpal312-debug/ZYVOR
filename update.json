@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "1.0.5",
-  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.5.apk",
-  "notes": "The chrome Z mark now shows on the home screen and the Android 12+ launch screen too. Video Enhance stays in the player settings."
+  "versionCode": 7,
+  "versionName": "1.0.6",
+  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.6.apk",
+  "notes": "New cinematic ZYVOR startup animation plays once on every launch, then the Home screen. Muted, fullscreen, no controls. Video Enhance is unchanged."
 }
