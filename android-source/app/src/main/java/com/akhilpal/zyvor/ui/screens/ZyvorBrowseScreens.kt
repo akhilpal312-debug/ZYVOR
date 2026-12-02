@@ -27,12 +27,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.akhilpal.zyvor.BuildConfig
@@ -240,6 +242,7 @@ internal fun MoreScreen(
     onOpenAnime: () -> Unit,
     lightMode: Boolean,
     onToggleTheme: () -> Unit,
+    onRate: () -> Unit = {},
 ) {
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding().springEdge(),
@@ -252,10 +255,7 @@ internal fun MoreScreen(
                     Modifier.size(62.dp).clip(CircleShape).border(1.dp, ZyvorEdge, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Image(
-                        painterResource(R.drawable.zyvor_icon), null,
-                        Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop,
-                    )
+                    DeveloperAvatar(62.dp, CircleShape)
                 }
                 Column(Modifier.padding(start = 16.dp)) {
                     Text("Akhil Pal", style = MaterialTheme.typography.headlineSmall, color = ZyvorOnSurface)
@@ -293,6 +293,7 @@ internal fun MoreScreen(
         item { MoreGroupLabel("ZYVOR") }
         item {
             MoreRow("About ZYVOR", R.drawable.ic_settings_about) { onOpen(MorePage.About) }
+            MoreRow("Rate ZYVOR", "star") { onRate() }
             MoreRow("Help & Support", R.drawable.ic_settings_notifications) { onOpen(MorePage.Help) }
             MoreRow(if (lightMode) "Switch to dark theme" else "Switch to light theme",
                 if (lightMode) "moon" else "sun") { onToggleTheme() }
@@ -317,6 +318,14 @@ internal fun MoreScreen(
             )
         }
     }
+}
+
+@Composable
+internal fun DeveloperAvatar(size: Dp, shape: Shape) {
+    Image(
+        painterResource(R.drawable.developer_portrait), "Akhil Pal",
+        Modifier.size(size).clip(shape), contentScale = ContentScale.Crop,
+    )
 }
 
 @Composable
@@ -483,7 +492,13 @@ private fun HistoryList(
 /* ------------------------------------------------------------------ */
 
 @Composable
-internal fun AboutZyvorScreen(onBack: () -> Unit, onOpenHelp: () -> Unit, onOpenDiagnostics: () -> Unit) {
+internal fun AboutZyvorScreen(
+    onBack: () -> Unit,
+    onOpenHelp: () -> Unit,
+    onOpenDiagnostics: () -> Unit,
+    rating: Int = 0,
+    onRate: () -> Unit = {},
+) {
     val context = LocalContext.current
     fun open(url: String) {
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
@@ -512,6 +527,15 @@ internal fun AboutZyvorScreen(onBack: () -> Unit, onOpenHelp: () -> Unit, onOpen
                 }
             }
             item {
+                Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    DeveloperAvatar(112.dp, CircleShape)
+                    Spacer(Modifier.height(10.dp))
+                    Text("Akhil Pal", color = ZyvorOnSurface, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Creator and maintainer", color = ZyvorMuted, fontSize = 12.sp)
+                }
+            }
+            item { Spacer(Modifier.height(8.dp)) }
+            item {
                 InfoCard("Developer") {
                     InfoRow("Akhil Pal", "Creator and maintainer")
                     ActionRow("GitHub", "github.com/akhilpal312-debug") { open(context.getString(R.string.developer_github)) }
@@ -529,6 +553,7 @@ internal fun AboutZyvorScreen(onBack: () -> Unit, onOpenHelp: () -> Unit, onOpen
             item { Spacer(Modifier.height(14.dp)) }
             item {
                 InfoCard("Support") {
+                    ActionRow("Rate ZYVOR", if (rating > 0) "You rated $rating/5 · tap to change" else "Tell the developer how it feels") { onRate() }
                     ActionRow("Help & Support", "Troubleshooting and contact") { onOpenHelp() }
                     ActionRow("Provider Diagnostics", "Check source health") { onOpenDiagnostics() }
                 }

@@ -3,6 +3,28 @@
 All notable changes to ZYVOR. Format loosely follows Keep a Changelog; versions follow the Android
 `versionCode` ordering.
 
+## [1.0.2] — 2026-12-02 · versionCode 3
+
+Update to 1.0.1: same application ID and signing key, so it installs over the previous release.
+
+### Fixed
+- **Search → details navigation.** Choosing a search result opened the detail screen underneath the
+  still-visible search overlay, so the screen appeared not to change. Search now closes on selection,
+  the detail screen is shown immediately, and Back returns to the search results.
+
+### Added
+- Editable display name on the home greeting: the header shows “Hello, Your Name” until the user taps
+  it and saves a name (stored on device).
+- In-app rating: the app asks for a rating after a few launches, saves the 1–5 stars and optional note
+  on the device, and posts the rating to the project repository as a prefilled GitHub issue.
+- Rate ZYVOR entries in More and About; About shows the rating already given.
+- Developer portrait slot in More and About (supplied photo).
+
+### Changed
+- Bottom navigation is Home · Movies · **Search** · Downloads · More. TV Shows, Web Series and Anime
+  remain available from More. The Search tab highlights while the search overlay is open.
+- Launcher and in-app marks rebuilt from the supplied chrome logo.
+
 ## [1.0.1] — 2026-12-02 · versionCode 2
 
 First distributed release.
@@ -26,7 +48,7 @@ First distributed release.
   surfaces, rebuilt splash, home, browse, search, details, player, library, downloads, providers,
   notifications, profile and settings.
 - Bottom navigation is Home · Movies · TV Shows · Downloads · More; search is an overlay; watchlist and
-  history live in Library.
+  history live in Library. (1.0.2 changes the TV Shows tab to Search.)
 - Player, download manager, torrent engine, Chromecast and database layers kept, restyled only.
 - Provider assets moved to `assets/builtin-zyvor/`; bundled provider renamed ZYVOR.
 

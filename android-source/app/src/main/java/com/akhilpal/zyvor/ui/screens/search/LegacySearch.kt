@@ -22,7 +22,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.sp
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -108,6 +110,8 @@ internal fun ProviderHomeScreen(
     continueWatching: (@Composable () -> Unit)? = null,
     dynamicHomeScreen: Boolean = true,
     onHeroArtwork: ((String) -> Unit)? = null,
+    userName: String = "",
+    onUserNameChange: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val enabledProvider = activeProvider?.takeUnless { it.disabled }
@@ -200,21 +204,62 @@ internal fun ProviderHomeScreen(
     Box(Modifier.fillMaxSize().background(if (dynamicHomeScreen) palette.wash else defaultBg)) {
         LazyColumn(state = listState, modifier = Modifier.springEdge().fillMaxSize(), contentPadding = PaddingValues(bottom = if (dynamicHomeScreen) 96.dp else 20.dp)) {
             item(key = "greeting") {
+                var editingName by remember { mutableStateOf(false) }
                 Column(
                     Modifier
                         .statusBarsPadding()
                         .padding(start = 20.dp, end = 20.dp, top = 62.dp, bottom = 14.dp),
                 ) {
                     Text(
-                        "Hello, Akhil",
+                        if (userName.isBlank()) "Hello, Your Name" else "Hello, $userName",
                         color = ZyvorOnSurface,
                         style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { editingName = true },
                     )
                     Text(
                         "What are we watching tonight?",
                         color = ZyvorMuted,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(top = 2.dp),
+                    )
+                    Text(
+                        if (userName.isBlank()) "Tap your name to personalise the greeting" else "Tap your name to change it",
+                        color = ZyvorMuted.copy(alpha = 0.72f),
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+                if (editingName) {
+                    var draft by remember { mutableStateOf(userName) }
+                    AlertDialog(
+                        onDismissRequest = { editingName = false },
+                        title = { Text("Your name") },
+                        text = {
+                            Column {
+                                OutlinedTextField(
+                                    value = draft,
+                                    onValueChange = { if (it.length <= 32) draft = it },
+                                    singleLine = true,
+                                    label = { Text("Display name") },
+                                    placeholder = { Text("Your Name") },
+                                )
+                                Text(
+                                    "Shown as \"Hello, …\" on the home screen. Kept on this device only.",
+                                    color = ZyvorMuted,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.padding(top = 8.dp),
+                                )
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                onUserNameChange(draft.trim())
+                                editingName = false
+                            }) { Text("Save") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { editingName = false }) { Text("Cancel") }
+                        },
                     )
                 }
             }

@@ -1,6 +1,6 @@
 # ZYVOR — Test Report
 
-Date: 2026-12-02 · Build: versionCode 2 / versionName 1.0.1
+Date: 2026-12-02 · Build: versionCode 3 / versionName 1.0.2
 
 ## 1. Environment — what this report can and cannot cover
 
@@ -21,15 +21,16 @@ sections below separate what was actually verified from what was only inspected 
 | # | Check | Command | Result |
 |---|---|---|---|
 | B1 | Debug compile (Kotlin/Compose type check) | `./gradlew :app:compileDebugKotlin` | **PASS** — 0 errors |
-| B2 | Release APK build (R8 minify + resource shrink) | `./gradlew :app:assembleRelease` | **PASS** — 43,356,055 B |
-| B3 | Release AAB build | `./gradlew :app:bundleRelease` | **PASS** — 25,445,301 B |
+| B2 | Release APK build (R8 minify + resource shrink) | `./gradlew :app:assembleRelease` | **PASS** — 43,955,299 B |
+| B3 | Release AAB build | `./gradlew :app:bundleRelease` | **PASS** — 26,052,088 B |
 | B4 | `lintVitalRelease` (fatal-only lint gate) | part of B2 | **PASS** after fixing 4 real errors in the backup rules (see below) |
 | B5 | APK signature verification | `apksigner verify --print-certs --verbose` | **PASS** — v2 `true`, v3 `true`, signer `CN=ZYVOR, OU=Akhil Pal, O=ZYVOR, L=India, C=IN` |
-| B6 | APK identity | `aapt2 dump badging` | **PASS** — `package: com.akhilpal.zyvor`, `versionCode=2`, `versionName=1.0.1`, `application-label: ZYVOR`, launchable `com.akhilpal.zyvor.MainActivity` |
+| B6 | APK identity | `aapt2 dump badging` | **PASS** — `package: com.akhilpal.zyvor`, `versionCode=3`, `versionName=1.0.2`, `application-label: ZYVOR`, launchable `com.akhilpal.zyvor.MainActivity` |
 | B7 | AAB signature | `jarsigner -verify` | **PASS** — signed, certificate expires 2054-04-18 |
-| B8 | Certificate continuity v1.0.0 → v1.0.1 | `apksigner verify --print-certs` on both | **PASS** — identical SHA-256 `53a8e94e…248f2d` |
+| B8 | Certificate continuity v1.0.0 → v1.0.2 | `apksigner verify --print-certs` on both | **PASS** — identical SHA-256 `53a8e94e…248f2d` |
 | B9 | R8 mapping produced | `app/build/outputs/mapping/release/mapping.txt` | **PASS** — 70,757,969 B |
 | B10 | Manifest security posture | `aapt2`/manifest inspection | **PASS** — `usesCleartextTraffic=false`, `QUERY_ALL_PACKAGES` removed, network config present |
+| B11 | 1.0.2 branding assets packaged | `aapt2 dump resources` | **PASS** — `drawable/developer_portrait` present (shrunk to `res/dk.jpg`); in-app mark replaced by the supplied chrome logo; launcher mipmaps regenerated |
 
 ### Defects found and fixed during the build
 
@@ -45,7 +46,7 @@ Executed:
 
 * both APKs report `package: com.akhilpal.zyvor`;
 * both are signed by the same certificate (`53a8e94e…248f2d`);
-* `versionCode` increases 1 → 2;
+* `versionCode` increases 1 → 3 (the 1.0.1 / code 2 build is superseded);
 * neither build changes `minSdk` (24) or the manifest component set in a way that would reject an
   update; no new signature-relevant permission was added.
 

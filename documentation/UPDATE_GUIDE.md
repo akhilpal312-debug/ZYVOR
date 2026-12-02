@@ -65,10 +65,11 @@ are not touched by the installer.
 | Build | versionCode | File | Role |
 |---|---|---|---|
 | 1.0.0 | 1 | `release/upgrade-test/ZYVOR-1.0.0.apk` | First ZYVOR build (upgrade baseline) |
-| 1.0.1 | 2 | `release/ZYVOR.apk`, `release/ZYVOR.aab` | Current release |
+| 1.0.1 | 2 | superseded | Previous release |
+| 1.0.2 | 3 | `release/ZYVOR.apk`, `release/ZYVOR.aab` | Current release — install over 1.0.0 or 1.0.1 |
 
 The two files are produced by the same key and package. The upgrade path was validated structurally
-(identical certificate, same application ID, versionCode 1 → 2, no manifest or signature conflicts);
+(identical certificate, same application ID, versionCode 1 → 3, no manifest or signature conflicts);
 it could **not** be executed on a physical device or emulator in this build environment — see
 `KNOWN_ISSUES.md` (KI-01).
 

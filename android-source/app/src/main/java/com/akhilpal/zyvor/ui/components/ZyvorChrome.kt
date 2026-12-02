@@ -200,7 +200,7 @@ private fun FloatingPillNavigationBar(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val destinations = listOf("Home", "Movies", "Series", "Downloads", "More")
+                val destinations = listOf("Home", "Movies", "Search", "Downloads", "More")
                     .filterNot { hideDownloads && it == "Downloads" }
 
                 destinations.forEach { destination ->
@@ -248,7 +248,7 @@ private fun FloatingPillNavigationBar(
                             val glyph = when (destination) {
                                 "Home" -> "home"
                                 "Movies" -> "film"
-                                "Series" -> "tv"
+                                "Search" -> "search"
                                 "Downloads" -> "download"
                                 else -> "menu"
                             }
@@ -259,10 +259,7 @@ private fun FloatingPillNavigationBar(
                             )
                             if (labels) {
                                 Text(
-                                    text = when (destination) {
-                                        "Series" -> "TV Shows"
-                                        else -> destination
-                                    },
+                                    text = destination,
                                     modifier = Modifier.padding(top = 2.dp),
                                     color = if (active) navTint else navTint.copy(alpha = 0.62f),
                                     style = MaterialTheme.typography.labelSmall,
@@ -292,12 +289,12 @@ private fun ClassicNavigationBar(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            listOf("Home", "Movies", "Series", "Downloads", "More").filterNot { hideDownloads && it == "Downloads" }.forEach { destination ->
+            listOf("Home", "Movies", "Search", "Downloads", "More").filterNot { hideDownloads && it == "Downloads" }.forEach { destination ->
                 val active = selected == destination
                 val glyph = when (destination) {
                     "Home" -> "home"
                     "Movies" -> "film"
-                    "Series" -> "tv"
+                    "Search" -> "search"
                     "Downloads" -> "download"
                     else -> "menu"
                 }
@@ -316,7 +313,7 @@ private fun ClassicNavigationBar(
                     }
                     if (labels) {
                         Text(
-                            if (destination == "Series") "TV Shows" else destination,
+                            destination,
                             Modifier.padding(top = 3.dp),
                             color = if (active) ZyvorOnSurface else ZyvorMuted,
                             style = MaterialTheme.typography.labelMedium,

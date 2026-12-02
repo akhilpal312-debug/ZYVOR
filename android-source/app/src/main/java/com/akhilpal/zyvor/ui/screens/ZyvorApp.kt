@@ -90,7 +90,16 @@ fun ZyvorApp() {
     }
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var searchReturn by remember { mutableStateOf(false) }
     var moreRoute by rememberSaveable { mutableStateOf<String?>(null) }
+    var userName by remember { mutableStateOf(prefs.getString("userName", "").orEmpty()) }
+    val ratingStore = remember(context) { RatingStore(context) }
+    var myRating by remember { mutableIntStateOf(ratingStore.stars()) }
+    var ratingPrompt by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        ratingStore.registerLaunch()
+        if (ratingStore.shouldPrompt()) ratingPrompt = true
+    }
     var onboardingSeen by rememberSaveable { mutableStateOf(prefs.getBoolean("onboardingSeen", false)) }
     var showOnboarding by rememberSaveable { mutableStateOf(!onboardingSeen) }
     val screenStateHolder = rememberSaveableStateHolder()
@@ -153,10 +162,16 @@ fun ZyvorApp() {
     }
     val back = { when {
         drawerOpen -> drawerOpen = false
-        searchOpen -> searchOpen = false
         moreRoute != null -> moreRoute = null
-        selectedProviderContent != null -> selectedProviderContent = null
-        selected != null -> selected = null
+        selectedProviderContent != null -> {
+            selectedProviderContent = null
+            if (searchReturn) { searchReturn = false; searchOpen = true }
+        }
+        selected != null -> {
+            selected = null
+            if (searchReturn) { searchReturn = false; searchOpen = true }
+        }
+        searchOpen -> { searchOpen = false; searchReturn = false }
         collection != null -> collection = null
         selectedGenre != null -> selectedGenre = null
         else -> tab = Tab.Home
@@ -263,7 +278,7 @@ fun ZyvorApp() {
                             onExpand = { castState.controllerSheetOpen = true },
                         )
                         ZyvorNavigationBar(
-                            selected = tab.name,
+                            selected = if (searchOpen) "Search" else tab.name,
                             labels = labels,
                             hideDownloads = hideDownloads,
                             dynamicHomeScreen = dynamicHomeScreen,
@@ -274,9 +289,15 @@ fun ZyvorApp() {
                                 selectedGenre = null
                                 collection = null
                                 providerManagerPage = false
-                                searchOpen = false
                                 moreRoute = null
-                                tab = Tab.valueOf(destination)
+                                if (destination == "Search") {
+                                    searchReturn = false
+                                    searchOpen = true
+                                } else {
+                                    searchOpen = false
+                                    searchReturn = false
+                                    tab = Tab.valueOf(destination)
+                                }
                             },
                         )
                     }
@@ -317,6 +338,8 @@ fun ZyvorApp() {
                         onBack = { moreRoute = null },
                         onOpenHelp = { moreRoute = "help" },
                         onOpenDiagnostics = { moreRoute = "diagnostics" },
+                        rating = myRating,
+                        onRate = { ratingPrompt = true },
                     )
                     "help" -> HelpSupportScreen(
                         onBack = { moreRoute = null },
@@ -346,15 +369,23 @@ fun ZyvorApp() {
                         onBack = { moreRoute = null },
                     )
                 }
-                searchOpen -> SearchScreen(
+                searchOpen && selected == null && selectedProviderContent == null -> SearchScreen(
                     query = query,
                     onQuery = { query = it },
                     manager = providerManager,
                     popularMovies = movies,
-                    onSelectMovie = { selected = it },
-                    onProviderSelect = { selectedProviderContent = it },
+                    onSelectMovie = { movie ->
+                        searchReturn = true
+                        searchOpen = false
+                        selected = movie
+                    },
+                    onProviderSelect = { item ->
+                        searchReturn = true
+                        searchOpen = false
+                        selectedProviderContent = item
+                    },
                     onOpenSettings = { moreRoute = "providers" },
-                    onClose = { searchOpen = false },
+                    onClose = { searchOpen = false; searchReturn = false },
                 )
                 selectedProviderContent != null -> ProviderContentScreen(
                     item = selectedProviderContent!!,
@@ -413,6 +444,7 @@ fun ZyvorApp() {
                     onOpenSettings = { moreRoute = "preferences" },
                     lightMode = lightMode,
                     onToggleTheme = toggleTheme,
+                    onRate = { ratingPrompt = true },
                 )
                 providersReady -> screenStateHolder.SaveableStateProvider("provider-home-$activeProviderValue") {
                     ProviderHomeScreen(
@@ -425,6 +457,11 @@ fun ZyvorApp() {
                         continueWatching = continueWatching,
                         dynamicHomeScreen = dynamicHomeScreen,
                         onHeroArtwork = { heroArtwork = it },
+                        userName = userName,
+                        onUserNameChange = { name ->
+                            userName = name
+                            prefs.edit().putString("userName", name).apply()
+                        },
                     )
                 }
                 providerLoadError == null || (loading && movies.isEmpty()) -> ProviderHomeLoadingSkeleton()
@@ -491,6 +528,13 @@ fun ZyvorApp() {
             onSelectDownloads = { drawerOpen = false; tab = Tab.Downloads },
             onSelectSettings = { drawerOpen = false; providerManagerPage = false; tab = Tab.More },
             onManageProviders = { drawerOpen = false; tab = Tab.More; moreRoute = "providers" },
+        )
+    }
+    if (ratingPrompt && !showSplash && !showOnboarding) {
+        ZyvorRatingDialog(
+            store = ratingStore,
+            onDismiss = { ratingPrompt = false },
+            onSubmitted = { stars -> myRating = stars; ratingPrompt = false },
         )
     }
     if (showOnboarding) {
