@@ -40,6 +40,22 @@ sections below separate what was actually verified from what was only inspected 
 | Hard-coded TMDB key | pre-existing in `TmdbStory.kt` | Moved to `BuildConfig` injection (SEC-01) |
 | Wrong User-Agent repository string | sed rename left `github.com/d0x-dev/ZYVOR` | Now `ZYVOR/1.0 (Android; com.akhilpal.zyvor)` |
 
+## 2b. Update distribution — executed against the live repository
+
+`update.json` is published on `main` and the APK on the `release-assets` branch; the `v1.0.3` release is
+public. The exact data path the app uses was exercised from this host:
+
+| # | Check | Result |
+|---|---|---|
+| U1 | `GET .../main/update.json` | **PASS** — HTTP 200, `versionCode` 4, `versionName` 1.0.3 |
+| U2 | Version comparison | **PASS** — installed 1.0.0 (1), 1.0.1 (2), 1.0.2 (3) are all older → prompt; installed 1.0.3 (4) is not |
+| U3 | `apkUrl` download | **PASS** — HTTP 200, 43,955,314 bytes, `application/octet-stream` |
+| U4 | Downloaded bytes match the release | **PASS** — SHA-256 `679bb54b…188df0` |
+| U5 | Release metadata | **PASS** — latest release `v1.0.3`, published, body links the APK |
+
+**Not executed:** the dialog itself on a phone — there is still no Android device or emulator in this
+environment. The manifest, comparison and download are verified; rendering the prompt is not.
+
 ## 3. Upgrade compatibility — structural verification only
 
 Executed:
