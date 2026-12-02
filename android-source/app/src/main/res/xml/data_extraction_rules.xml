@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ backup/transfer rules. Watchlist, history, settings and
+     download records survive a device transfer or cloud restore; the downloaded
+     media files themselves and cached provider bundles do not. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="sharedpref" path="." />
+        <include domain="database" path="." />
+        <include domain="file" path="." />
+        <exclude domain="file" path="downloads" />
+        <exclude domain="file" path="providers" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="sharedpref" path="." />
+        <include domain="database" path="." />
+        <include domain="file" path="." />
+        <exclude domain="file" path="downloads" />
+        <exclude domain="file" path="providers" />
+    </device-transfer>
+</data-extraction-rules>

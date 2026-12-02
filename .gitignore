@@ -1,0 +1,26 @@
+# Android build artefacts
+android-source/.gradle/
+android-source/build/
+android-source/app/build/
+android-source/local.properties
+android-source/.idea/
+android-source/*.iml
+android-source/captures/
+android-source/.kotlin/
+
+# Private signing material — never commit
+android-source/keystore.properties
+release/signing/*
+*.jks
+*.keystore
+debug.keystore
+
+# Local tooling and source archives
+_tools/
+_incoming/
+_orig/
+.venv-img/
+assets_src/
+
+# Keep the key-handling instructions, never the key
+!release/signing/secure-key-backup-instructions.md

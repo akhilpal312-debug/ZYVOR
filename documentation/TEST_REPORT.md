@@ -1,0 +1,84 @@
+# ZYVOR — Test Report
+
+Date: 2026-12-02 · Build: versionCode 2 / versionName 1.0.1
+
+## 1. Environment — what this report can and cannot cover
+
+| Item | Value |
+|---|---|
+| Build host | Linux (x86_64), 8 GB RAM, no GPU, no KVM |
+| JDK | Temurin 17.0.21.1+2 |
+| Android SDK | platform 35, build-tools 35.0.0, platform-tools |
+| Device / emulator | **none available** — no hardware, and no KVM for an emulator |
+
+**Consequence, stated plainly:** installation, first launch, navigation, provider execution, stream
+resolution, playback, downloads, search responsiveness, upgrade-in-place and everything else that
+needs a running Android instance were **not executed**. Nothing in this report claims they were. The
+sections below separate what was actually verified from what was only inspected in code.
+
+## 2. Build verification — executed
+
+| # | Check | Command | Result |
+|---|---|---|---|
+| B1 | Debug compile (Kotlin/Compose type check) | `./gradlew :app:compileDebugKotlin` | **PASS** — 0 errors |
+| B2 | Release APK build (R8 minify + resource shrink) | `./gradlew :app:assembleRelease` | **PASS** — 43,356,055 B |
+| B3 | Release AAB build | `./gradlew :app:bundleRelease` | **PASS** — 25,445,301 B |
+| B4 | `lintVitalRelease` (fatal-only lint gate) | part of B2 | **PASS** after fixing 4 real errors in the backup rules (see below) |
+| B5 | APK signature verification | `apksigner verify --print-certs --verbose` | **PASS** — v2 `true`, v3 `true`, signer `CN=ZYVOR, OU=Akhil Pal, O=ZYVOR, L=India, C=IN` |
+| B6 | APK identity | `aapt2 dump badging` | **PASS** — `package: com.akhilpal.zyvor`, `versionCode=2`, `versionName=1.0.1`, `application-label: ZYVOR`, launchable `com.akhilpal.zyvor.MainActivity` |
+| B7 | AAB signature | `jarsigner -verify` | **PASS** — signed, certificate expires 2054-04-18 |
+| B8 | Certificate continuity v1.0.0 → v1.0.1 | `apksigner verify --print-certs` on both | **PASS** — identical SHA-256 `53a8e94e…248f2d` |
+| B9 | R8 mapping produced | `app/build/outputs/mapping/release/mapping.txt` | **PASS** — 70,757,969 B |
+| B10 | Manifest security posture | `aapt2`/manifest inspection | **PASS** — `usesCleartextTraffic=false`, `QUERY_ALL_PACKAGES` removed, network config present |
+
+### Defects found and fixed during the build
+
+| Defect | Cause | Fix |
+|---|---|---|
+| `lintVitalRelease` failed: 4 × `FullBackupContent` “downloads/providers is not in an included path” | `<exclude>` entries referenced paths outside the `<include>` set, which lint treats as a fatal backup-configuration error | Rewrote `backup_rules.xml` and `data_extraction_rules.xml` to include the file domain before excluding `downloads` and `providers` |
+| Hard-coded TMDB key | pre-existing in `TmdbStory.kt` | Moved to `BuildConfig` injection (SEC-01) |
+| Wrong User-Agent repository string | sed rename left `github.com/d0x-dev/ZYVOR` | Now `ZYVOR/1.0 (Android; com.akhilpal.zyvor)` |
+
+## 3. Upgrade compatibility — structural verification only
+
+Executed:
+
+* both APKs report `package: com.akhilpal.zyvor`;
+* both are signed by the same certificate (`53a8e94e…248f2d`);
+* `versionCode` increases 1 → 2;
+* neither build changes `minSdk` (24) or the manifest component set in a way that would reject an
+  update; no new signature-relevant permission was added.
+
+Not executed: an actual `adb install` over a running installation of 1.0.0, the data-preservation
+check (watchlist/history/downloads), and the post-update launch. This requires a device and is tracked
+as **KI-01**. The structural conditions above are exactly the ones Android's package manager checks,
+but that is reasoning, not a test result.
+
+## 4. Static review — inspected, not executed
+
+| Area | What was checked |
+|---|---|
+| Navigation | Every destination in `ZyvorApp.kt` has a route, a back handler and an on-screen entry point (nav bar, More hub, profile menu, home actions) |
+| Search | `SearchQueryParser` handles genre/language/year/type tokens and “similar to X”; `SearchRanker` scores, fuzzy-matches and de-duplicates; history and trending are persisted |
+| Providers | Manifest parses (47 entries); modules present; sandbox hardening present (CSP, blocked network, 403 fallback) |
+| Player | Media3 player screen wires subtitles, audio tracks, speed, PiP, next-episode, resume |
+| Downloads | Queue/progress/pause/resume/cancel paths present; foreground service declares `dataSync` |
+| Branding | `grep -ri mome` over Kotlin/XML/KTS/JSON sources returns no hit outside the archived original README (now rewritten) |
+
+## 5. Test plan to run on a real device (not yet done)
+
+1. Install `release/upgrade-test/ZYVOR-1.0.0.apk`; create a watchlist entry, start a download, set a
+   playback preference, run a search.
+2. Install `release/ZYVOR.apk` **over it** without uninstalling.
+3. Verify: app updates, launches, watchlist/history/download records/preferences survive.
+4. Providers → Diagnostics → *Check all*; record enabled/disabled/failing providers.
+5. Search: type-ahead, typo query, “Hindi action movies”, filter and sort combinations.
+6. Playback: HLS and DASH stream, subtitle track switch, speed change, PiP, next episode, rotation.
+7. Downloads: queue two items, pause one, resume, cancel, airplane-mode retry.
+8. Stability: airplane mode, 2G throttling, forced provider failure, process death and restore.
+
+## 6. Verdict
+
+The build, signing and packaging pipeline is verified end to end. The application's runtime behaviour
+is **unverified** in this environment. Treat release 1.0.1 as “built and signed, pending on-device
+acceptance testing”.

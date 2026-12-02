@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cloud backup keeps preferences and the watchlist/history database.
+     Downloaded media and cached provider bundles are excluded: they are large
+     and can be fetched again on the new device. -->
+<full-backup-content>
+    <include domain="sharedpref" path="." />
+    <include domain="database" path="." />
+    <include domain="file" path="." />
+    <exclude domain="file" path="downloads" />
+    <exclude domain="file" path="providers" />
+</full-backup-content>

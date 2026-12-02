@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">ZYVOR</string>
+    <string name="app_tagline">Cinema Without Limits.</string>
+    <string name="developer_name">Akhil Pal</string>
+    <string name="developer_github">https://github.com/akhilpal312-debug</string>
+    <string name="developer_instagram">https://www.instagram.com/iamakhil_yt/</string>
+    <string name="repository_url">https://github.com/akhilpal312-debug/ZYVOR</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_movies">Movies</string>
+    <string name="nav_series">TV Shows</string>
+    <string name="nav_downloads">Downloads</string>
+    <string name="nav_more">More</string>
+    <string name="search_hint">Search movies, series…</string>
+    <string name="splash_tagline">CINEMA WITHOUT LIMITS</string>
+</resources>
