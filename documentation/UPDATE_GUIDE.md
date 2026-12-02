@@ -60,9 +60,9 @@ On launch ZYVOR asks the repository for the newest build:
 
    ```json
    {
-     "versionCode": 5,
-     "versionName": "1.0.4",
-     "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.4.apk",
+     "versionCode": 6,
+     "versionName": "1.0.5",
+     "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.5.apk",
      "notes": "What changed in this build"
    }
    ```

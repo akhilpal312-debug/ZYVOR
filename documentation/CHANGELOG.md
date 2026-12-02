@@ -3,6 +3,19 @@
 All notable changes to ZYVOR. Format loosely follows Keep a Changelog; versions follow the Android
 `versionCode` ordering.
 
+## [1.0.5] — 2026-12-02 · versionCode 6
+
+Same application ID and signing key, installs over 1.0.0–1.0.4.
+
+### Fixed
+- **Home-screen and launch-screen logo.** The adaptive launcher foreground still carried the old red
+  mark, so Android 8+ drew the old logo on the home screen and the Android 12+ system splash drew it
+  when the app opened. The foreground is now the supplied chrome-Z artwork, and the launch theme names
+  it explicitly with `windowSplashScreenAnimatedIcon`, so both places show the Z mark.
+
+### Changed
+- Video Enhance is unchanged and stays in the player settings.
+
 ## [1.0.4] — 2026-12-02 · versionCode 5
 
 Same application ID and signing key, installs over 1.0.0–1.0.3.

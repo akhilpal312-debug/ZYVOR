@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.0.4",
-  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.4.apk",
-  "notes": "Video Enhance in the player settings, themed launcher icon, and a full branding sweep so the Z mark is used everywhere."
+  "versionCode": 6,
+  "versionName": "1.0.5",
+  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.5.apk",
+  "notes": "The chrome Z mark now shows on the home screen and the Android 12+ launch screen too. Video Enhance stays in the player settings."
 }
