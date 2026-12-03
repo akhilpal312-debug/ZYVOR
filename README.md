@@ -36,13 +36,17 @@ new identity, a new interface, a new search engine and a hardened release config
 
 ```
 android-source/          Complete Gradle project (open this in Android Studio)
-  app/src/main/          Kotlin sources, Compose UI, assets, provider runtime
+  app/src/main/          ZYVOR mobile: Kotlin sources, Compose UI, assets, provider runtime
+  tv/                    ZYVOR TV: separate module, package com.akhilpal.zyvor.tv
 release/
-  ZYVOR.apk              Signed release APK
-  ZYVOR.aab              Signed release App Bundle
+  ZYVOR.apk              Signed release APK (mobile)
+  ZYVOR.aab              Signed release App Bundle (mobile)
+  tv/ZYVOR-TV.apk        Signed release APK (Android TV)
+  tv/ZYVOR-TV.aab        Signed release App Bundle (Android TV)
   upgrade-test/          v1.0.0 APK used as the upgrade baseline
   signing/               Release keystore + backup instructions (NOT for public distribution)
 documentation/           Build, update, provider, security, test and known-issue reports
+  tv/                    TV asset mapping, provider diagnostics, security, test, limits
 docs/screenshots/        Device screenshots used above
 ```
 
@@ -70,6 +74,51 @@ Details in [documentation/SECURITY_AUDIT.md](documentation/SECURITY_AUDIT.md).
 
 **Release engineering** — a real release keystore, v1/v2/v3 signing, R8 minification and resource
 shrinking, `versionCode` management and a documented upgrade path.
+
+## ZYVOR TV edition
+
+A second, **independent** Android TV application lives in `android-source/tv` and ships as
+`release/tv/ZYVOR-TV.apk` / `.aab`.
+
+| | |
+|---|---|
+| Application name | ZYVOR TV |
+| Application ID | `com.akhilpal.zyvor.tv` (independent of mobile) |
+| Version | 1.0.0 (versionCode 1) |
+| Min / target SDK | 24 / 35 |
+| Launcher | `LEANBACK_LAUNCHER` + `LAUNCHER`, landscape, TV banner |
+| Signing | Same ZYVOR release key as mobile, separate package ⇒ side-by-side install |
+
+The mobile app (`com.akhilpal.zyvor`) was **not modified**: no file under `android-source/app`
+changed, its version, signing, splash and APK/AAB are untouched. The only mobile-adjacent edit is
+one `include(":tv")` line in `android-source/settings.gradle.kts`.
+
+**Remote-first UI.** A rail plus content surface with D-pad up/down/left/right/centre, Back and
+Menu; silver focus ring, spring focus scaling, focus restoration on back and no focus traps.
+Screens: splash, home, movies, TV shows, web series, anime, search, search results, movie
+details, series details, seasons, episodes, player, watchlist, continue watching, history,
+downloads, provider manager, notifications, profile, settings, playback settings, subtitle
+settings and about.
+
+**Splash.** The supplied cinematic logo animation (`res/raw/tv_intro.mp4`) plays once per launch
+through Media3, muted and fullscreen with aspect ratio preserved (`RESIZE_MODE_FIT`, no crop, no
+stretch, no controls), released on stop, with a 15 s watchdog and a static ZYVOR logo fallback.
+
+**Player.** Media3/ExoPlayer fullscreen TV player with D-pad seek and play/pause, source picker,
+audio and subtitle track panels, subtitle size/opacity, playback speed, next episode, resume from
+Continue Watching and Picture-in-Picture where the TV supports it.
+
+**Providers.** An isolated copy of the provider engine: parallel lookups, per-provider timeout,
+error isolation, de-duplication, ranking, enable/disable, live diagnostics and source management.
+Provider extensions are user-installed with their author/version/licence preserved; no endpoint
+is invented. Torrents are not bundled on TV — magnet results are skipped with a visible count.
+
+See [documentation/tv/ASSET_MAPPING.md](documentation/tv/ASSET_MAPPING.md),
+[PROVIDER_DIAGNOSTICS.md](documentation/tv/PROVIDER_DIAGNOSTICS.md),
+[SECURITY.md](documentation/tv/SECURITY.md),
+[TEST_REPORT.md](documentation/tv/TEST_REPORT.md),
+[KNOWN_ISSUES.md](documentation/tv/KNOWN_ISSUES.md) and
+[UPDATE_AND_SIGNING.md](documentation/tv/UPDATE_AND_SIGNING.md).
 
 ## Documentation
 

@@ -1,0 +1,6 @@
+{
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-TV-1.0.0.apk",
+  "notes": "First ZYVOR TV release: leanback launcher, 24 remote-first screens, private provider engine, Media3 TV player, downloads (HTTP/HLS), watchlist, history and continue watching. Independent package com.akhilpal.zyvor.tv, installs side by side with ZYVOR mobile."
+}
