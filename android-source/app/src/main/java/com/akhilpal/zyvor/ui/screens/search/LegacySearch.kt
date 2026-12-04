@@ -112,11 +112,16 @@ internal fun ProviderHomeScreen(
     onHeroArtwork: ((String) -> Unit)? = null,
     userName: String = "",
     onUserNameChange: (String) -> Unit = {},
+    onOpenSearch: () -> Unit = {},
+    onOpenNotifications: () -> Unit = {},
+    onOpenMenu: () -> Unit = {},
+    onOpenCast: () -> Unit = {},
+    isCasting: Boolean = false,
+    onOpenCategory: (HomeCategory) -> Unit = {},
 ) {
     val context = LocalContext.current
     val enabledProvider = activeProvider?.takeUnless { it.disabled }
     var lastLoadedRefresh by rememberSaveable(enabledProvider) { mutableIntStateOf(-1) }
-    val listState = rememberLazyListState()
     var section by remember(enabledProvider) {
         mutableStateOf(enabledProvider?.let { readProviderHomeCache(context, it) })
     }
@@ -179,169 +184,67 @@ internal fun ProviderHomeScreen(
         }
     }
 
-    val featured = section?.catalogs?.firstNotNullOfOrNull { it.posts.firstOrNull() }
-    var featuredMeta by remember(featured?.provider?.value, featured?.link) { mutableStateOf<Map<String, Any?>?>(null) }
-    LaunchedEffect(featured?.provider?.value, featured?.link) {
-        if (featured != null) {
-            featuredMeta = runCatching { manager.getMeta(featured.provider, featured.link) }.getOrNull()
-        }
-    }
-    val featureTitle = featuredMeta?.get("title")?.toString()?.takeUnless { it == "null" }
-        ?.ifBlank { null } ?: featured?.title.orEmpty()
-    val featureImage = listOf("background", "image", "poster")
-        .firstNotNullOfOrNull { key -> featuredMeta?.get(key)?.toString()?.takeIf { it.startsWith("http") } }
-        ?: featured?.image.orEmpty()
-    LaunchedEffect(featureImage) {
-        if (featureImage.isNotBlank()) onHeroArtwork?.invoke(featureImage)
-    }
+    val catalogs = section?.catalogs.orEmpty()
+    val posts = remember(catalogs) { catalogs.flatMap { it.posts }.distinctBy { it.link } }
+    val deck = remember(posts) { posts.take(6) }
+    val forYou = remember(posts, deck) { posts.drop(deck.size).take(20) }
+    val collection = remember(catalogs) { catalogs.firstOrNull { it.posts.isNotEmpty() } }
     val defaultBg = MaterialTheme.colorScheme.background
     val palette = if (dynamicHomeScreen) {
-        rememberSynopsisPalette(featureImage, defaultBg)
+        rememberSynopsisPalette(deck.firstOrNull()?.image.orEmpty(), defaultBg)
     } else {
         val defaultAccent = ZyvorOnSurface
         remember(defaultBg, defaultAccent) { SynopsisPalette(defaultBg, defaultAccent, 0.26f) }
     }
-    Box(Modifier.fillMaxSize().background(if (dynamicHomeScreen) palette.wash else defaultBg)) {
-        LazyColumn(state = listState, modifier = Modifier.springEdge().fillMaxSize(), contentPadding = PaddingValues(bottom = if (dynamicHomeScreen) 96.dp else 20.dp)) {
-            item(key = "greeting") {
-                var editingName by remember { mutableStateOf(false) }
-                Column(
-                    Modifier
-                        .statusBarsPadding()
-                        .padding(start = 20.dp, end = 20.dp, top = 62.dp, bottom = 14.dp),
-                ) {
-                    Text(
-                        if (userName.isBlank()) "Hello, Your Name" else "Hello, $userName",
-                        color = ZyvorOnSurface,
-                        style = MaterialTheme.typography.headlineMedium,
-                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { editingName = true },
-                    )
-                    Text(
-                        "What are we watching tonight?",
-                        color = ZyvorMuted,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                    Text(
-                        if (userName.isBlank()) "Tap your name to personalise the greeting" else "Tap your name to change it",
-                        color = ZyvorMuted.copy(alpha = 0.72f),
-                        fontSize = 11.sp,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
-                if (editingName) {
-                    var draft by remember { mutableStateOf(userName) }
-                    AlertDialog(
-                        onDismissRequest = { editingName = false },
-                        title = { Text("Your name") },
-                        text = {
-                            Column {
-                                OutlinedTextField(
-                                    value = draft,
-                                    onValueChange = { if (it.length <= 32) draft = it },
-                                    singleLine = true,
-                                    label = { Text("Display name") },
-                                    placeholder = { Text("Your Name") },
-                                )
-                                Text(
-                                    "Shown as \"Hello, …\" on the home screen. Kept on this device only.",
-                                    color = ZyvorMuted,
-                                    fontSize = 12.sp,
-                                    modifier = Modifier.padding(top = 8.dp),
-                                )
-                            }
-                        },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                onUserNameChange(draft.trim())
-                                editingName = false
-                            }) { Text("Save") }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { editingName = false }) { Text("Cancel") }
-                        },
-                    )
-                }
-            }
-            if (featured != null) item(key = "home-cover") {
-                ProviderHero(
-                    image = featureImage,
-                    title = featureTitle,
-                    genres = featuredMeta.orEmpty().genreLabels(),
-                    logo = featuredMeta?.text("logo") ?: featured.post.text("logo"),
-                    imdbId = featuredMeta?.text("imdbId"),
-                    palette = palette,
-                    dynamicBg = dynamicHomeScreen,
-                    onSelect = { onSelect(featured) },
+    LiquidHomeScreen(
+        deck = deck,
+        forYou = forYou,
+        loading = loading,
+        error = when {
+            enabledProvider == null -> "Open Settings → Provider Manager to install a provider."
+            else -> catalogs.firstOrNull { it.posts.isEmpty() && it.error.isNotBlank() }?.error
+        },
+        resetKey = enabledProvider?.value.orEmpty(),
+        accent = palette.accent,
+        dynamicWash = if (dynamicHomeScreen) palette.wash else null,
+        continueWatching = continueWatching,
+        loadMeta = { item -> runCatching { manager.getMeta(item.provider, item.link) }.getOrNull() },
+        onCoverArtwork = { onHeroArtwork?.invoke(it) },
+        onSelect = onSelect,
+        onSeeAll = collection?.let { row ->
+            {
+                onSelectGenre(
+                    mapOf(
+                        "provider" to enabledProvider?.value.orEmpty(),
+                        "title" to row.title,
+                        "filter" to row.filter,
+                    ),
                 )
             }
-            if (enabledProvider == null) item {
-                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("No providers installed", style = MaterialTheme.typography.titleLarge)
-                    Text("Open Settings → Provider Manager to install providers.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+        },
+        onGenres = if (section?.hasGenres == true && enabledProvider != null) {
+            {
+                onSelectGenre(
+                    mapOf(
+                        "provider" to enabledProvider.value,
+                        "title" to "Genres",
+                        "filter" to "__genres",
+                    ),
+                )
             }
-            if (loading && featured == null) item(key = "home-cover") {
-                if (section == null) ProviderHomeLoadingSkeleton() else HomeCoverSkeleton()
-            }
-            if (continueWatching != null) item(key = "continue-watching") { continueWatching() }
-            items(listOfNotNull(section), key = { it.provider.value }) { section ->
-                Column(Modifier.padding(top = 14.dp)) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (section.hasGenres) TextButton(
-                            onClick = {
-                                onSelectGenre(mapOf("provider" to section.provider.value, "title" to "Genres", "filter" to "__genres"))
-                            },
-                        ) { Text("Genres", color = if (dynamicHomeScreen) palette.accent else MaterialTheme.colorScheme.primary) }
-                    }
-                    section.catalogs.forEach { catalog ->
-                        if (!loading && catalog.posts.isEmpty() && catalog.error.isBlank()) return@forEach
-                        Row(
-                            Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 17.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            val title = if (section.provider.value == "airflix" && catalog.title == "New") "Latest" else catalog.title
-                            val openCatalog = {
-                                onSelectGenre(mapOf("provider" to section.provider.value, "title" to title, "filter" to catalog.filter))
-                            }
-                            Text(
-                                title,
-                                Modifier.weight(1f).clickable(onClick = openCatalog).padding(vertical = 6.dp),
-                                color = ZyvorOnSurface,
-                                style = MaterialTheme.typography.titleLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            TextButton(onClick = openCatalog) {
-                                Text("more", color = if (dynamicHomeScreen) palette.accent else ZyvorOnSurface, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-                        if (catalog.posts.isEmpty()) {
-                        if (loading) HomePosterRowSkeleton()
-                        else Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text("Couldn’t load this collection", Modifier.weight(1f), color = ZyvorMuted)
-                            TextButton(onClick = {
-                                lastLoadedRefresh = -1
-                                attempt++
-                            }) { Text("Retry") }
-                        }
-                    } else {
-                        LazyRow(Modifier.springEdge(horizontal = true), contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            items(catalog.posts, key = { it.link }) { item ->
-                                PosterCard(item.title, item.image) { onSelect(item) }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
+        } else null,
+        onRetry = {
+            lastLoadedRefresh = -1
+            attempt++
+        },
+        onCategory = onOpenCategory,
+        onOpenSearch = onOpenSearch,
+        onOpenNotifications = onOpenNotifications,
+        onOpenMenu = onOpenMenu,
+        onOpenCast = onOpenCast,
+        isCasting = isCasting,
+    )
 }
-}
-
 private fun readProviderHomeCache(
     context: android.content.Context,
     provider: ProviderExtension,
@@ -583,7 +486,7 @@ internal fun ProviderContentScreen(
     }
 }
 
-private fun Map<String, Any?>.genreLabels(): List<String> {
+internal fun Map<String, Any?>.genreLabels(): List<String> {
     for (field in listOf("genre", "genres", "tags")) {
         val values = when (val raw = this[field]) {
             is List<*> -> raw

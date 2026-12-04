@@ -105,7 +105,8 @@ are not touched by the installer.
 | 1.0.3 | 4 | superseded | In-app update check on launch |
 | 1.0.4 | 5 | superseded | Video Enhance, themed icon, screenshots |
 | 1.0.5 | 6 | superseded | chrome Z on the home screen and launch screen |
-| 1.0.6 | 7 | `release/ZYVOR.apk`, `release/ZYVOR.aab` | Current release — cinematic startup video replaces the old splash animation |
+| 1.0.6 | 7 | superseded | Cinematic startup video replaces the old splash animation |
+| 1.0.7 | 8 | `release/ZYVOR.apk`, `release/ZYVOR.aab` | Current release — liquid-glass home screen redesign with physics deck |
 
 The two files are produced by the same key and package. The upgrade path was validated structurally
 (identical certificate, same application ID, versionCode 1 → 3, no manifest or signature conflicts);

@@ -1,6 +1,6 @@
 {
-  "versionCode": 7,
-  "versionName": "1.0.6",
-  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.6.apk",
-  "notes": "New cinematic ZYVOR startup animation plays once on every launch, then the Home screen. Muted, fullscreen, no controls. Video Enhance is unchanged."
+  "versionCode": 8,
+  "versionName": "1.0.7",
+  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.7.apk",
+  "notes": "Home screen redesigned: cinematic liquid-glass layout with a layered featured deck (swipe with 3D perspective and spring settle), glass header and category rail with a sliding burgundy capsule, pagination dots, Watch Now, a For You poster shelf and a floating glass bottom bar. Everything else (provider engine, search, playback, downloads, library) is unchanged."
 }

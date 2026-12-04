@@ -12,7 +12,7 @@ new identity, a new interface, a new search engine and a hardened release config
 |---|---|
 | Application name | ZYVOR |
 | Application ID | `com.akhilpal.zyvor` (permanent) |
-| Version | 1.0.6 (versionCode 7) |
+| Version | 1.0.7 (versionCode 8) |
 | Min / target SDK | 24 / 35 |
 | Language | Kotlin 2.2 · Jetpack Compose |
 | Player | AndroidX Media3 (ExoPlayer) 1.5.1 |

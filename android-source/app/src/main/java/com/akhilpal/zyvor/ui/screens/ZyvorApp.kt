@@ -489,6 +489,27 @@ fun ZyvorApp() {
                             userName = name
                             prefs.edit().putString("userName", name).apply()
                         },
+                        onOpenSearch = {
+                            searchReturn = false
+                            searchOpen = true
+                        },
+                        onOpenNotifications = { moreRoute = "notifications" },
+                        onOpenMenu = { drawerOpen = true },
+                        onOpenCast = { castState.controllerSheetOpen = true },
+                        isCasting = castState.isConnected,
+                        onOpenCategory = { category ->
+                            selectedGenre = null
+                            collection = null
+                            when (category) {
+                                HomeCategory.Home -> tab = Tab.Home
+                                HomeCategory.Movies -> tab = Tab.Movies
+                                HomeCategory.Series -> tab = Tab.Series
+                                HomeCategory.TvShows -> {
+                                    tab = Tab.Home
+                                    moreRoute = "webseries"
+                                }
+                            }
+                        },
                     )
                 }
                 providerLoadError == null || (loading && movies.isEmpty()) -> ProviderHomeLoadingSkeleton()
@@ -507,16 +528,6 @@ fun ZyvorApp() {
                         refresh++
                     }) { Text("Retry providers") }
                 }
-            }
-            if (tab == Tab.Home && selected == null && selectedProviderContent == null &&
-                selectedGenre == null && collection == null && !searchOpen && moreRoute == null) {
-                HomeActions(
-                    openMenu = { drawerOpen = true },
-                    openSearch = { searchOpen = true },
-                    openCast = { castState.controllerSheetOpen = true },
-                    isCasting = castState.isConnected,
-                    openNotifications = { moreRoute = "notifications" },
-                )
             }
             if (storyVisible) {
                 Box(

@@ -3,9 +3,15 @@ package com.akhilpal.zyvor.ui.screens
 import android.os.Build
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -124,32 +130,34 @@ private fun FloatingPillNavigationBar(
     onSelect: (String) -> Unit,
 ) {
     val lightMode = isZyvorLightMode
-    val wash = palette?.wash ?: if (lightMode) Color(0xFFFFFFFF) else Color(0xFF141416)
-    val accent = palette?.accent ?: ZyvorOnSurface
+    val wash = palette?.wash ?: if (lightMode) Color(0xFFFFFFFF) else Color(0xFF140A0E)
     val navTint = ZyvorOnSurface
-
-    // Morph background wash adapting dynamically to screen background
     val pillBg = remember(wash, backdrop, lightMode) {
-        wash.copy(alpha = if (backdrop != null) (if (lightMode) 0.78f else 0.52f) else (if (lightMode) 0.94f else 0.86f))
+        wash.copy(alpha = if (backdrop != null) (if (lightMode) 0.80f else 0.46f) else (if (lightMode) 0.94f else 0.90f))
     }
+    val destinations = remember(hideDownloads) {
+        listOf("Home", "Movies", "Search", "Downloads", "More")
+            .filterNot { hideDownloads && it == "Downloads" }
+    }
+    val activeIndex = destinations.indexOf(selected).coerceAtLeast(0)
 
     Box(
         Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = 18.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
-                .widthIn(max = 410.dp)
+                .widthIn(max = 430.dp)
                 .fillMaxWidth()
-                .height(64.dp)
+                .height(68.dp)
                 .shadow(
-                    elevation = 18.dp,
+                    elevation = 22.dp,
                     shape = CircleShape,
-                    ambientColor = wash.copy(alpha = 0.70f),
-                    spotColor = Color.Black.copy(alpha = 0.85f),
+                    ambientColor = Color(0xFF7A1030).copy(alpha = 0.60f),
+                    spotColor = Color.Black.copy(alpha = 0.90f),
                 )
                 .clip(CircleShape),
             contentAlignment = Alignment.Center,
@@ -159,7 +167,6 @@ private fun FloatingPillNavigationBar(
                 BackdropSample(backdrop, origin, Modifier.matchParentSize(), lens = true)
             }
 
-            // Morph blur tint and specular highlights matching background palette
             Box(
                 Modifier
                     .matchParentSize()
@@ -167,106 +174,141 @@ private fun FloatingPillNavigationBar(
                     .background(
                         Brush.verticalGradient(
                             listOf(
-                                accent.copy(alpha = if (lightMode) 0.10f else 0.20f),
-                                wash.copy(alpha = 0.10f),
-                                (if (lightMode) Color.Black.copy(alpha = 0.05f) else Color.Black.copy(alpha = 0.35f)),
+                                Color.White.copy(alpha = if (lightMode) 0.10f else 0.15f),
+                                Color(0xFF2A0E16).copy(alpha = if (lightMode) 0.04f else 0.30f),
+                                Color.Black.copy(alpha = 0.32f),
                             )
                         )
                     )
             )
 
-            // Dynamic glassy rim border matching background palette
             Box(
                 Modifier
                     .matchParentSize()
                     .border(
-                        0.5.dp,
+                        0.9.dp,
                         Brush.verticalGradient(
                             listOf(
-                                accent.copy(alpha = 0.45f),
-                                wash.copy(alpha = 0.20f),
-                                accent.copy(alpha = 0.30f),
+                                Color.White.copy(alpha = 0.30f),
+                                Color.White.copy(alpha = 0.05f),
+                                Color(0xFFE2336B).copy(alpha = 0.24f),
                             )
                         ),
                         CircleShape,
                     )
             )
 
-            Row(
-                Modifier
-                    .fillMaxSize()
-                    .selectableGroup()
-                    .padding(horizontal = 6.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val destinations = listOf("Home", "Movies", "Search", "Downloads", "More")
-                    .filterNot { hideDownloads && it == "Downloads" }
+            BoxWithConstraints(Modifier.matchParentSize().padding(horizontal = 7.dp)) {
+                val itemWidth = maxWidth / destinations.size
+                val indicatorOffset by animateDpAsState(
+                    targetValue = itemWidth * activeIndex,
+                    animationSpec = spring(dampingRatio = 0.84f, stiffness = 460f),
+                    label = "Nav indicator",
+                )
 
-                destinations.forEach { destination ->
-                    val active = selected == destination
-                    val interactionSource = remember(destination) { MutableInteractionSource() }
-
-                    val activeCapsuleBg = remember(active, accent, wash) {
-                        if (active) {
-                            Brush.horizontalGradient(
+                // Burgundy selection capsule that slides between destinations.
+                Box(
+                    Modifier
+                        .offset(x = indicatorOffset)
+                        .width(itemWidth)
+                        .fillMaxHeight()
+                        .padding(horizontal = 4.dp, vertical = 7.dp)
+                        .shadow(
+                            elevation = 14.dp,
+                            shape = RoundedCornerShape(26.dp),
+                            clip = false,
+                            ambientColor = Color(0xFFC4144B).copy(alpha = 0.85f),
+                            spotColor = Color(0xFFFF5C8A).copy(alpha = 0.50f),
+                        )
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color(0xFF8B1030), Color(0xFF5C0A1E)),
+                            )
+                        )
+                        .border(
+                            1.dp,
+                            Brush.verticalGradient(
                                 listOf(
-                                    accent.copy(alpha = 0.22f),
-                                    wash.copy(alpha = 0.15f),
-                                    accent.copy(alpha = 0.22f),
+                                    Color.White.copy(alpha = 0.32f),
+                                    Color(0xFFFF5C8A).copy(alpha = 0.25f),
                                 )
-                            )
-                        } else null
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp)
-                            .padding(horizontal = 3.dp)
-                            .clip(RoundedCornerShape(22.dp))
-                            .then(
-                                if (active && activeCapsuleBg != null) {
-                                    Modifier
-                                        .background(activeCapsuleBg)
-                                        .border(0.5.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
-                                } else Modifier
-                            )
-                            .pressFeedback(interactionSource)
-                            .clickable(
-                                interactionSource = interactionSource,
-                                indication = ripple(bounded = true, radius = 28.dp),
-                                role = Role.Tab,
-                                onClick = { onSelect(destination) },
                             ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            val glyph = when (destination) {
-                                "Home" -> "home"
-                                "Movies" -> "film"
-                                "Search" -> "search"
-                                "Downloads" -> "download"
-                                else -> "menu"
-                            }
-                            ZyvorIcon(
-                                name = glyph,
-                                size = 22.dp,
-                                color = if (active) navTint else navTint.copy(alpha = 0.62f),
+                            RoundedCornerShape(26.dp),
+                        ),
+                ) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color.White.copy(alpha = 0.18f),
+                                        Color.Transparent,
+                                        Color.Black.copy(alpha = 0.22f),
+                                    )
+                                ),
+                                RoundedCornerShape(26.dp),
                             )
-                            if (labels) {
-                                Text(
-                                    text = destination,
-                                    modifier = Modifier.padding(top = 2.dp),
-                                    color = if (active) navTint else navTint.copy(alpha = 0.62f),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                                    maxLines = 1,
-                                )
+                    )
+                }
+
+                Row(
+                    Modifier
+                        .fillMaxSize()
+                        .selectableGroup(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    destinations.forEach { destination ->
+                        val active = selected == destination
+                        val interactionSource = remember(destination) { MutableInteractionSource() }
+                        val tint by animateColorAsState(
+                            targetValue = if (active) Color.White else navTint.copy(alpha = 0.62f),
+                            animationSpec = tween(180),
+                            label = "Nav tint",
+                        )
+                        val glyphScale by animateFloatAsState(
+                            targetValue = if (active) 1f else 0.94f,
+                            animationSpec = spring(dampingRatio = 0.70f, stiffness = 500f),
+                            label = "Nav icon",
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .pressFeedback(interactionSource)
+                                .clickable(
+                                    interactionSource = interactionSource,
+                                    indication = ripple(bounded = true, radius = 30.dp),
+                                    role = Role.Tab,
+                                    onClick = { onSelect(destination) },
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                Box(Modifier.graphicsLayer { scaleX = glyphScale; scaleY = glyphScale }) {
+                                    ZyvorIcon(
+                                        name = navGlyph(destination),
+                                        size = 22.dp,
+                                        color = tint,
+                                    )
+                                }
+                                if (labels) {
+                                    Text(
+                                        text = destination,
+                                        modifier = Modifier.padding(top = 3.dp),
+                                        color = tint,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontSize = 11.sp,
+                                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                                        maxLines = 1,
+                                    )
+                                }
                             }
                         }
                     }
@@ -274,6 +316,14 @@ private fun FloatingPillNavigationBar(
             }
         }
     }
+}
+
+private fun navGlyph(destination: String): String = when (destination) {
+    "Home" -> "home"
+    "Movies" -> "film"
+    "Search" -> "search"
+    "Downloads" -> "download"
+    else -> "menu"
 }
 
 @Composable

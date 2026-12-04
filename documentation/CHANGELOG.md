@@ -3,7 +3,27 @@
 All notable changes to ZYVOR. Format loosely follows Keep a Changelog; versions follow the Android
 `versionCode` ordering.
 
+## [1.0.7] — 2026-12-04 · versionCode 8
+
+Same application ID and signing key, installs over 1.0.0–1.0.6.
+
+### Changed
+- **Home screen redesigned.** The live home is now a cinematic black/burgundy liquid-glass screen:
+  a compact glass header (logo opens the sources drawer, search and notifications icons, cast only
+  while casting), a glass category rail (Movies · Series · TV Shows · Anime · For You) with a sliding
+  burgundy capsule, a layered featured deck, pagination dots, title metadata and a Watch Now button,
+  a For You poster shelf with See All, and a floating glass bottom navigation bar.
+- **Card deck physics.** Cards follow the finger horizontally, tilt in 3D perspective with parallax and
+  press-depth feedback, and settle with a velocity-aware spring. Side cards peek in behind the active
+  card; a short drag never opens a title.
+- The deck is fed from the existing provider catalogue (`getCatalog`/`getPosts`/`getMeta`), so posters,
+  titles, years, genres and ratings are real provider data; nothing is hard-coded.
+
+### Unchanged
+- All other screens, the provider engine, auth, search, playback, downloads, watchlist and history.
+
 ## [1.0.6] — 2026-12-02 · versionCode 7
+
 
 Same application ID and signing key, installs over 1.0.0–1.0.5.
 
