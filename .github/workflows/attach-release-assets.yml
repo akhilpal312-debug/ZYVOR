@@ -1,0 +1,47 @@
+name: Attach release assets
+
+# The APK and AAB are committed to the `release-assets` branch; this workflow
+# copies them onto the matching GitHub release as downloadable assets whenever
+# a release manifest lands on main (or when run by hand).
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/attach-release-assets.yml"
+      - "update.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve version from update.json
+        id: version
+        run: |
+          VERSION=$(grep -o '"versionName"[[:space:]]*:[[:space:]]*"[^"]*"' update.json | head -1 | sed 's/.*"\([^"]*\)"$/\1/')
+          test -n "$VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Download artefacts from release-assets
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          for ext in apk aab; do
+            curl -fsSL -o "ZYVOR-$VERSION.$ext" \
+              "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/release-assets/ZYVOR-$VERSION.$ext"
+          done
+          ls -l "ZYVOR-$VERSION.apk" "ZYVOR-$VERSION.aab"
+
+      - name: Attach assets to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          TAG="v$VERSION"
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            echo "No release $TAG yet; nothing to attach."
+            exit 0
+          fi
+          gh release upload "$TAG" "ZYVOR-$VERSION.apk" "ZYVOR-$VERSION.aab" --clobber
