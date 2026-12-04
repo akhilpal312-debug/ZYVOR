@@ -292,7 +292,7 @@ private fun saveProviderHomeCache(context: android.content.Context, section: Pro
             put(JSONObject()
                 .put("title", catalog.title)
                 .put("filter", catalog.filter)
-                .put("posts", JSONArray().apply { catalog.posts.take(30).forEach { put(it.toJson()) } }))
+                .put("posts", JSONArray().apply { catalog.posts.forEach { put(it.toJson()) } }))
         }
     })
     context.getSharedPreferences("provider-home-cache", 0).edit().putString(key, json.toString()).apply()

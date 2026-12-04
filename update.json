@@ -1,6 +1,6 @@
 {
-  "versionCode": 10,
-  "versionName": "1.0.9",
-  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.9.apk",
-  "notes": "UI redesign for every screen except Home, which is unchanged. New cinematic black/silver design across Search (trending chips and a three-column category grid with spring feedback), Movies, TV Shows, More, Notifications, Watchlist, Downloads, Playback settings and provider management. First launch now opens a real Provider Setup screen with a working INSTALL ALL PROVIDERS button: it discovers the source manifest, skips providers that are already installed, verifies each module set, shows per-provider progress and reports failures honestly. Provider Manager adds INSTALL ALL, UPDATE ALL and CHECK ALL, which run real installs, updates and health checks. Duplicate provider results are still preserved and labelled by source everywhere. Home screen layout, carousel and artwork are untouched."
+  "versionCode": 11,
+  "versionName": "1.0.10",
+  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.10.apk",
+  "notes": "Fixed provider content not showing below the first screen: every provider shelf, catalog and search result now keeps all titles (no cross-shelf or global-title deduplication), so scrolling shows all provider content. Repeating provider results are preserved and labelled by source. Version bump and republished release assets."
 }

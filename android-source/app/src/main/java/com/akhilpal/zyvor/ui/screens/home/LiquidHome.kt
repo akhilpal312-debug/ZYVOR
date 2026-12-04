@@ -217,12 +217,10 @@ internal fun LiquidHomeScreen(
     // Every catalog becomes its own shelf so the home screen keeps scrolling past
     // the deck and "For You" instead of ending there.
     val shelfRows = remember(shelves, deck, forYou) {
-        val shown = mutableSetOf<String>()
-        (deck + forYou).forEach { post -> post.link.takeIf { it.isNotBlank() }?.let(shown::add) }
+        // Keep every provider title on every shelf. Repeating titles across shelves is
+        // intentional (each provider's catalog is its own source); never drop them.
         shelves.mapNotNull { shelf ->
             val posts = shelf.posts
-                .filter { post -> post.link.isBlank() || shown.add(post.link) }
-                .take(24)
             if (posts.isEmpty()) null else shelf.copy(posts = posts)
         }
     }

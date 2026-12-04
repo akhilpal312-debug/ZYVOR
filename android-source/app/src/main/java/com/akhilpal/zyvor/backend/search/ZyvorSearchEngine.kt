@@ -217,7 +217,7 @@ object SearchRanker {
             SearchSort.Title -> scored.sortedBy { it.first.title.lowercase() }
             SearchSort.Relevance -> scored.sortedByDescending { it.second }
         }
-        return sorted.map { it.first }.distinctBy { it.id.ifBlank { it.title.lowercase() + "|" + it.year } }
+        return sorted.map { it.first }
     }
 
     private fun score(movie: Movie, query: String, terms: List<String>, intent: SearchIntent): Int {
