@@ -42,8 +42,11 @@ jobs:
         run: |
           VERSION="${{ steps.version.outputs.version }}"
           TAG="v$VERSION"
-          if ! gh release view "$TAG" > /dev/null 2>&1; then
+          if ! gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             echo "No release $TAG yet; nothing to attach."
-            exit 0
+            exit 1
           fi
-          gh release upload "$TAG" "ZYVOR-$VERSION.apk" "ZYVOR-$VERSION.aab" --clobber
+          gh release upload "$TAG" "ZYVOR-$VERSION.apk" "ZYVOR-$VERSION.aab" \
+            -R "$GITHUB_REPOSITORY" --clobber
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[].name'
