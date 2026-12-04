@@ -3,6 +3,20 @@
 All notable changes to ZYVOR. Format loosely follows Keep a Changelog; versions follow the Android
 `versionCode` ordering.
 
+## [1.0.8] — 2026-12-04 · versionCode 9
+
+Same application ID and signing key, installs over 1.0.0–1.0.7.
+
+### Fixed
+- **Home screen content was cut short.** 1.0.7 flattened the provider catalogue into a six-card deck
+  plus a single For You shelf, so everything below it disappeared. Each provider catalogue is now its
+  own shelf again (catalogue title, See All and a horizontal row of real artwork) underneath For You,
+  and home keeps scrolling through all of them. Titles already shown in the deck or For You are
+  skipped so nothing repeats, and See All opens that catalogue exactly as before.
+
+### Unchanged
+- All other screens, the provider engine, auth, search, playback, downloads, watchlist and history.
+
 ## [1.0.7] — 2026-12-04 · versionCode 8
 
 Same application ID and signing key, installs over 1.0.0–1.0.6.

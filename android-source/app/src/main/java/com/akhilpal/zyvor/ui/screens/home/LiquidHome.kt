@@ -92,6 +92,13 @@ internal enum class HomeCategory(val label: String) {
     TvShows("TV Shows"),
 }
 
+/** One provider catalog rendered as its own poster shelf below the hero deck. */
+internal data class HomeShelf(
+    val title: String,
+    val filter: String,
+    val posts: List<ProviderContentRef>,
+)
+
 private val LiquidBurgundy = Color(0xFF7A1030)
 private val LiquidBurgundyBright = Color(0xFFC4144B)
 private val LiquidPink = Color(0xFFFF5C8A)
@@ -173,6 +180,7 @@ internal fun Modifier.liquidGlass(
 internal fun LiquidHomeScreen(
     deck: List<ProviderContentRef>,
     forYou: List<ProviderContentRef>,
+    shelves: List<HomeShelf> = emptyList(),
     loading: Boolean,
     error: String?,
     resetKey: String,
@@ -184,6 +192,7 @@ internal fun LiquidHomeScreen(
     onSelect: (ProviderContentRef) -> Unit,
     onSeeAll: (() -> Unit)?,
     onGenres: (() -> Unit)?,
+    onShelfAll: ((HomeShelf) -> Unit)? = null,
     onRetry: () -> Unit,
     onCategory: (HomeCategory) -> Unit,
     onOpenSearch: () -> Unit,
@@ -204,6 +213,19 @@ internal fun LiquidHomeScreen(
     var index by remember(deckKeys) { mutableIntStateOf(0) }
     val metaCache = remember(deckKeys) { mutableStateMapOf<String, Map<String, Any?>?>() }
     val current = deck.getOrNull(index)
+
+    // Every catalog becomes its own shelf so the home screen keeps scrolling past
+    // the deck and "For You" instead of ending there.
+    val shelfRows = remember(shelves, deck, forYou) {
+        val shown = mutableSetOf<String>()
+        (deck + forYou).forEach { post -> post.link.takeIf { it.isNotBlank() }?.let(shown::add) }
+        shelves.mapNotNull { shelf ->
+            val posts = shelf.posts
+                .filter { post -> post.link.isBlank() || shown.add(post.link) }
+                .take(24)
+            if (posts.isEmpty()) null else shelf.copy(posts = posts)
+        }
+    }
 
     LaunchedEffect(deckKeys, index) {
         val card = deck.getOrNull(index) ?: return@LaunchedEffect
@@ -373,6 +395,24 @@ internal fun LiquidHomeScreen(
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
                             items(forYou, key = { it.link.ifBlank { it.title } }) { post ->
+                                LiquidPosterTile(post = post, skin = skin) { onSelect(it) }
+                            }
+                        }
+                    }
+                }
+                items(shelfRows, key = { "shelf-${it.title}-${it.filter}" }) { shelf ->
+                    Column(Modifier.padding(top = 4.dp)) {
+                        LiquidSectionHeader(
+                            title = shelf.title,
+                            skin = skin,
+                            onSeeAll = onShelfAll?.let { action -> { action(shelf) } },
+                            onGenres = null,
+                        )
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 20.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            items(shelf.posts, key = { it.link.ifBlank { it.title } }) { post ->
                                 LiquidPosterTile(post = post, skin = skin) { onSelect(it) }
                             }
                         }

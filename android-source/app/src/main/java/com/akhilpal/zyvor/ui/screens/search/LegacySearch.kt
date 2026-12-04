@@ -188,6 +188,12 @@ internal fun ProviderHomeScreen(
     val posts = remember(catalogs) { catalogs.flatMap { it.posts }.distinctBy { it.link } }
     val deck = remember(posts) { posts.take(6) }
     val forYou = remember(posts, deck) { posts.drop(deck.size).take(20) }
+    val shelves = remember(catalogs) {
+        catalogs
+            .filter { it.posts.isNotEmpty() }
+            .distinctBy { it.title to it.filter }
+            .map { row -> HomeShelf(title = row.title, filter = row.filter, posts = row.posts) }
+    }
     val collection = remember(catalogs) { catalogs.firstOrNull { it.posts.isNotEmpty() } }
     val defaultBg = MaterialTheme.colorScheme.background
     val palette = if (dynamicHomeScreen) {
@@ -199,6 +205,7 @@ internal fun ProviderHomeScreen(
     LiquidHomeScreen(
         deck = deck,
         forYou = forYou,
+        shelves = shelves,
         loading = loading,
         error = when {
             enabledProvider == null -> "Open Settings → Provider Manager to install a provider."
@@ -233,6 +240,15 @@ internal fun ProviderHomeScreen(
                 )
             }
         } else null,
+        onShelfAll = { shelf ->
+            onSelectGenre(
+                mapOf(
+                    "provider" to enabledProvider?.value.orEmpty(),
+                    "title" to shelf.title,
+                    "filter" to shelf.filter,
+                ),
+            )
+        },
         onRetry = {
             lastLoadedRefresh = -1
             attempt++
