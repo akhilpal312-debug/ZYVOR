@@ -21,6 +21,8 @@ jobs:
       - name: Resolve version from update.json
         id: version
         run: |
+          curl -fsSL -o update.json \
+            "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/update.json"
           VERSION=$(grep -o '"versionName"[[:space:]]*:[[:space:]]*"[^"]*"' update.json | head -1 | sed 's/.*"\([^"]*\)"$/\1/')
           test -n "$VERSION"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
