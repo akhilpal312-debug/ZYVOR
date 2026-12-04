@@ -96,10 +96,14 @@ private fun ThemeModeSelector(
 
 @Composable
 private fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(bottom = 20.dp)) {
-        Text(title.uppercase(), Modifier.padding(start = 14.dp, bottom = 7.dp), color = secondary,
-            fontSize = 12.sp, letterSpacing = .65.sp, fontWeight = FontWeight.SemiBold)
-        Column(Modifier.fillMaxWidth().clip(ZyvorCardShape).background(settingsCard).border(.5.dp, ZyvorEdge, ZyvorCardShape), content = content)
+    Column(Modifier.fillMaxWidth().padding(bottom = 18.dp)) {
+        Text(title.uppercase(), Modifier.padding(start = 18.dp, bottom = 8.dp), color = secondary,
+            fontSize = 11.sp, letterSpacing = 1.sp, fontWeight = FontWeight.SemiBold)
+        Column(
+            Modifier.fillMaxWidth().clip(PremiumTileShape).background(settingsCard)
+                .border(.7.dp, PremiumHairline, PremiumTileShape),
+            content = content,
+        )
     }
 }
 
@@ -199,8 +203,13 @@ internal fun NativeSettings(
                 Icon(painterResource(R.drawable.provider_back), "Back", Modifier.size(21.dp), tint = ZyvorOnSurface)
             }
             Column(Modifier.fillMaxSize().springEdge().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-                Text(page?.title ?: "Settings", Modifier.padding(start = 2.dp, top = 14.dp, bottom = 20.dp),
-                    style = MaterialTheme.typography.headlineLarge, color = ZyvorOnSurface)
+                Text(page?.title ?: "Settings", Modifier.padding(start = 4.dp, top = 16.dp, bottom = 4.dp),
+                    color = ZyvorOnSurface, fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.8).sp)
+                Text(
+                    "Playback, subtitles and how ZYVOR looks",
+                    Modifier.padding(start = 4.dp, bottom = 18.dp),
+                    color = secondary, fontSize = 12.5.sp,
+                )
                 val lightMode = isZyvorLightMode
                 val setLightMode: (Boolean) -> Unit = { enabled ->
                     isZyvorLightMode = enabled

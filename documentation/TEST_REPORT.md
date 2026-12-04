@@ -99,3 +99,26 @@ but that is reasoning, not a test result.
 The build, signing and packaging pipeline is verified end to end. The application's runtime behaviour
 is **unverified** in this environment. Treat release 1.0.1 as “built and signed, pending on-device
 acceptance testing”.
+
+---
+
+## 1.0.9 — UI redesign and provider setup (versionCode 10)
+
+### Executed on the build host
+
+| # | Check | Result |
+|---|---|---|
+| R1 | `./gradlew :app:compileDebugKotlin` | **PASS** — 0 errors |
+| R2 | `./gradlew :app:assembleRelease :app:bundleRelease` | **PASS** (see release table below) |
+| R3 | APK identity — `aapt2 dump badging` | **PASS** — `com.akhilpal.zyvor`, versionCode 10, versionName 1.0.9, minSdk 24 |
+| R4 | APK signature — `apksigner verify --print-certs` | **PASS** — same certificate `53a8e94e…248f2d`, v2 + v3 true |
+| R5 | AAB archive integrity — `unzip -t` | **PASS** |
+| R6 | New UI strings packaged — `dexdump`/string scan | **PASS** — `WELCOME TO ZYVOR`, `INSTALL ALL PROVIDERS`, `Trending Searches`, `Explore Categories`, `Available on` present |
+| R7 | Home screen composer untouched | **PASS** — no diff in `LiquidHome.kt`, `ContinueWatching.kt`, `ZyvorChrome.kt` navigation |
+
+### Not executed (no device / no KVM on this host)
+
+Installation, first-launch setup flow, the INSTALL ALL button against a live provider source,
+navigation between redesigned screens, spring/search input behaviour, details playback and download
+flows were **not run**. They are compiled and code-reviewed only. Nothing in this release claims
+otherwise.

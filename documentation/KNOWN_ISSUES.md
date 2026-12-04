@@ -116,3 +116,28 @@ to “cosmetic” to make the release look cleaner.
 * **Fix:** publish `update.json` with a higher `versionCode` and a working `apkUrl` (see
   `UPDATE_GUIDE.md` §3), then open the app.
 * **Status:** Open — behaviour by design, verified in code only (no device in the build environment).
+
+---
+
+### KI-1.0.9-A — Redesigned screens and provider setup were never rendered
+* **Component:** Search, Movies/TV, More, Notifications, Watchlist, Downloads, Playback settings,
+  Provider Setup, Provider Manager bulk actions
+* **Root cause:** this host has no Android device, emulator or KVM. The APK builds and is signed, but
+  no frame was drawn and no tap was executed.
+* **Impact:** layout density, three-column poster grids at small widths and the setup screen's
+  scrolling are unverified visually.
+* **Status:** Open — needs a device smoke test.
+
+### KI-1.0.9-B — INSTALL ALL depends on the remote provider source
+* **Component:** Provider Setup / Provider Manager
+* **Root cause:** installation downloads module sets from the configured HTTPS source
+  (`Zenda-Cross/vega-providers` by default). If GitHub is unreachable, discovery shows the error and
+  the screen offers Retry and SKIP FOR NOW; nothing is faked as installed.
+* **Impact:** a first launch without network leaves the app on the bundled provider only.
+* **Status:** Expected behaviour, documented.
+
+### KI-1.0.9-C — CHECK ALL is sequential and can take minutes
+* **Component:** Provider Manager → CHECK ALL
+* **Root cause:** each provider test extracts a real catalog, title, episode and stream with a 45 s
+  timeout, run one provider at a time to avoid hammering sources inside one WebView runtime.
+* **Status:** Open — acceptable for a manual check, not a background task.

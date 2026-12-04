@@ -132,51 +132,80 @@ internal fun BrowseScreen(
     }
 
     val grid = rememberLazyGridState()
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().premiumBackdrop().statusBarsPadding()) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 10.dp, top = 8.dp),
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.headlineLarge, color = ZyvorOnSurface)
+                Text(
+                    title,
+                    color = ZyvorOnSurface,
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.9).sp,
+                )
                 Text(
                     subtitle ?: if (type == "series") "Binge-worthy stories, season by season" else "Cinema for every mood",
-                    style = MaterialTheme.typography.bodySmall, color = ZyvorMuted,
+                    color = ZyvorMuted, fontSize = 13.sp,
                 )
             }
-            AirAction(R.drawable.provider_search, "Search", onOpenSearch)
+            IconButton(
+                onClick = onOpenSearch,
+                modifier = Modifier.size(42.dp).clip(CircleShape)
+                    .background(PremiumGlass).border(.7.dp, PremiumHairline, CircleShape),
+            ) {
+                Icon(painterResource(R.drawable.provider_search), "Search", Modifier.size(18.dp), tint = ZyvorOnSurface)
+            }
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         LazyRow(
             contentPadding = PaddingValues(horizontal = 18.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
-                FilterPill("All", selected = genre == null) {
+                BrowsePill("All", selected = genre == null) {
                     if (genre != null) { genre = null; page = 0; items = emptyList() }
                 }
             }
             items(browseGenres, key = { it.label }) { chip ->
-                FilterPill(chip.label, selected = genre == chip.label) {
+                BrowsePill(chip.label, selected = genre == chip.label) {
                     val next = if (genre == chip.label) null else chip.label
                     genre = next; page = 0; items = emptyList()
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
             state = grid,
             modifier = Modifier.fillMaxSize().springEdge(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 28.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                ZyvorSectionHeader(
+                    title = when {
+                        genre != null -> "$genre ${if (type == "series") "Shows" else "Movies"}"
+                        type == "series" -> "Popular Shows"
+                        else -> "Popular Movies"
+                    },
+                    actionLabel = "See All",
+                    onAction = { if (genre != null) { genre = null; page = 0; items = emptyList() } else page++ },
+                )
+            }
             if (items.isEmpty() && loading) items(9) {
                 ZyvorShimmer(Modifier.fillMaxWidth().aspectRatio(2f / 3f), radius = 12.dp)
             }
             items(items, key = { it.id }) { movie ->
-                PosterCard(movie.title, movie.poster, Modifier.fillMaxWidth()) { onSelect(movie) }
+                PremiumPosterTile(
+                    title = movie.title,
+                    image = movie.poster,
+                    modifier = Modifier.fillMaxWidth(),
+                    subtitle = listOf(movie.year, movie.rating.takeIf { it.isNotBlank() && it != "0.0" }?.let { "★ $it" }.orEmpty())
+                        .filter(String::isNotBlank).joinToString(" · "),
+                ) { onSelect(movie) }
             }
             if (items.isEmpty() && !loading && !failed) item(span = { GridItemSpan(maxLineSpan) }) {
                 Box(Modifier.fillMaxWidth().padding(top = 40.dp), contentAlignment = Alignment.Center) {
@@ -195,6 +224,24 @@ internal fun BrowseScreen(
             }
         }
     }
+}
+
+@Composable
+private fun BrowsePill(label: String, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(11.dp)
+    Text(
+        label,
+        Modifier
+            .clip(shape)
+            .background(if (selected) ZyvorOnSurface else PremiumGlass)
+            .border(.7.dp, if (selected) Color.Transparent else PremiumHairline, shape)
+            .pressAction(onClick = onClick)
+            .padding(horizontal = 15.dp, vertical = 8.dp),
+        color = if (selected) (if (isZyvorLightMode) Color.White else Color.Black) else ZyvorOnSurface.copy(alpha = .88f),
+        fontSize = 12.5.sp,
+        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+        maxLines = 1,
+    )
 }
 
 @Composable
@@ -246,51 +293,65 @@ internal fun MoreScreen(
     onCheckUpdates: () -> Unit = {},
 ) {
     LazyColumn(
-        Modifier.fillMaxSize().statusBarsPadding().springEdge(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 26.dp),
+        Modifier.fillMaxSize().premiumBackdrop().statusBarsPadding().springEdge(),
+        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 26.dp),
     ) {
-        item { ZyvorWordmark(modifier = Modifier.padding(bottom = 22.dp), markSize = 26.dp, fontSize = 15) }
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(62.dp).clip(CircleShape).border(1.dp, ZyvorEdge, CircleShape),
-                    contentAlignment = Alignment.Center,
+            Row(Modifier.fillMaxWidth().padding(bottom = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+                ZyvorWordmark(markSize = 26.dp, fontSize = 15, tracking = 5f)
+                Spacer(Modifier.weight(1f))
+                IconButton(
+                    onClick = onOpenSettings,
+                    modifier = Modifier.size(40.dp).clip(CircleShape)
+                        .background(PremiumGlass).border(.7.dp, PremiumHairline, CircleShape),
                 ) {
-                    DeveloperAvatar(62.dp, CircleShape)
-                }
-                Column(Modifier.padding(start = 16.dp)) {
-                    Text("Akhil Pal", style = MaterialTheme.typography.headlineSmall, color = ZyvorOnSurface)
-                    Text("Cinema Without Limits.", color = ZyvorMuted, style = MaterialTheme.typography.bodySmall)
+                    ZyvorIcon("settings", size = 18.dp, color = ZyvorOnSurface)
                 }
             }
         }
-        item { Spacer(Modifier.height(26.dp)) }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(66.dp).clip(CircleShape)
+                        .background(PremiumGlassRaised)
+                        .border(1.2.dp, ZyvorPlatinum.copy(alpha = .55f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    DeveloperAvatar(66.dp, CircleShape)
+                }
+                Column(Modifier.padding(start = 16.dp)) {
+                    Text("Akhil Pal", color = ZyvorOnSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp)
+                    Text("Cinema Without Limits.", color = ZyvorMuted, fontSize = 12.5.sp)
+                }
+            }
+        }
+        item { Spacer(Modifier.height(24.dp)) }
         item { MoreGroupLabel("Library") }
         item {
             MoreRow("Watchlist & History", R.drawable.watch_bookmark) { onOpenLibrary() }
             MoreRow("Downloads", R.drawable.ic_download) { onOpenDownloads() }
             MoreRow("Notifications", R.drawable.ic_settings_notifications) { onOpenNotifications() }
         }
-        item { Spacer(Modifier.height(20.dp)) }
+        item { Spacer(Modifier.height(18.dp)) }
         item { MoreGroupLabel("Explore") }
         item {
             MoreRow("Web Series", R.drawable.ic_explore) { onOpenWebSeries() }
             MoreRow("Anime", "film") { onOpenAnime() }
         }
-        item { Spacer(Modifier.height(20.dp)) }
+        item { Spacer(Modifier.height(18.dp)) }
         item { MoreGroupLabel("Playback") }
         item {
             MoreRow("Playback Preferences", R.drawable.ic_settings_streaming_quality) { onOpen(MorePage.Playback) }
             MoreRow("Subtitle & Language", R.drawable.settings_captions) { onOpen(MorePage.Subtitles) }
             MoreRow("Appearance", R.drawable.ic_settings_liquid_glass) { onOpen(MorePage.Appearance) }
         }
-        item { Spacer(Modifier.height(20.dp)) }
+        item { Spacer(Modifier.height(18.dp)) }
         item { MoreGroupLabel("Sources") }
         item {
             MoreRow("Provider Manager", R.drawable.provider_sources) { onOpen(MorePage.Providers) }
             MoreRow("Provider Diagnostics", R.drawable.provider_test) { onOpen(MorePage.Diagnostics) }
         }
-        item { Spacer(Modifier.height(20.dp)) }
+        item { Spacer(Modifier.height(18.dp)) }
         item { MoreGroupLabel("ZYVOR") }
         item {
             MoreRow("About ZYVOR", R.drawable.ic_settings_about) { onOpen(MorePage.About) }
@@ -351,28 +412,27 @@ private fun MoreRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(ZyvorCardShape)
-            .background(ZyvorSurface.copy(alpha = if (isZyvorLightMode) 1f else .72f))
-            .border(.5.dp, ZyvorEdge, ZyvorCardShape)
-            .padding(bottom = 1.dp)
+            .clip(PremiumTileShape)
+            .background(PremiumGlass.copy(alpha = if (isZyvorLightMode) 1f else .88f))
+            .border(.7.dp, PremiumHairline, PremiumTileShape)
             .pressAction(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 14.dp),
+            .padding(horizontal = 13.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(34.dp).clip(CircleShape).background(ZyvorRaised),
+            Modifier.size(34.dp).clip(CircleShape).background(PremiumGlassRaised),
             contentAlignment = Alignment.Center,
         ) {
             when (iconDescription) {
-                is Int -> Icon(painterResource(iconDescription), null, Modifier.size(18.dp), tint = ZyvorOnSurface)
-                is String -> ZyvorIcon(iconDescription, size = 19.dp, color = ZyvorOnSurface)
+                is Int -> Icon(painterResource(iconDescription), null, Modifier.size(17.dp), tint = ZyvorOnSurface)
+                is String -> ZyvorIcon(iconDescription, size = 18.dp, color = ZyvorOnSurface)
             }
         }
         Text(
             title, Modifier.weight(1f).padding(start = 14.dp),
             color = ZyvorOnSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium,
         )
-        ZyvorIcon("chevron_left", size = 16.dp, color = ZyvorMuted, )
+        ZyvorIcon("chevron_left", size = 15.dp, color = ZyvorMuted)
     }
     Spacer(Modifier.height(8.dp))
 }
@@ -392,22 +452,43 @@ internal fun LibraryScreen(
     onRemoveHistory: (ContinueWatchingEntry) -> Unit,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().premiumBackdrop().statusBarsPadding()) {
         Text(
-            "Your Library", Modifier.padding(start = 20.dp, top = 10.dp, bottom = 14.dp),
-            style = MaterialTheme.typography.headlineLarge, color = ZyvorOnSurface,
+            "Watchlist", Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp),
+            color = ZyvorOnSurface, fontSize = 32.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.9).sp,
+        )
+        Text(
+            "Saved titles and everything you watched",
+            Modifier.padding(start = 20.dp, top = 2.dp, bottom = 14.dp),
+            color = ZyvorMuted, fontSize = 13.sp,
         )
         Row(Modifier.padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Watchlist", "History").forEachIndexed { index, label ->
-                FilterPill(label, selected = tab == index) { tab = index }
+                BrowseTabPill(label, selected = tab == index) { tab = index }
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(14.dp))
         when (tab) {
             0 -> WatchlistGrid(movies, providers, onMovie, onProvider)
             else -> HistoryList(history, onResume, onRemoveHistory)
         }
     }
+}
+
+@Composable
+private fun BrowseTabPill(label: String, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(11.dp)
+    Text(
+        label,
+        Modifier.clip(shape)
+            .background(if (selected) ZyvorOnSurface else PremiumGlass)
+            .border(.7.dp, if (selected) Color.Transparent else PremiumHairline, shape)
+            .pressAction(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        color = if (selected) (if (isZyvorLightMode) Color.White else Color.Black) else ZyvorOnSurface,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Medium,
+    )
 }
 
 @Composable
@@ -434,10 +515,13 @@ private fun WatchlistGrid(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         items(movies, key = { "catalog:${it.id}" }) { movie ->
-            PosterCard(movie.title, movie.poster, Modifier.fillMaxWidth()) { onMovie(movie) }
+            PremiumPosterTile(movie.title, movie.poster, Modifier.fillMaxWidth(), subtitle = movie.year) { onMovie(movie) }
         }
         items(providers, key = { "provider:${it.provider.value}:${it.link}" }) { ref ->
-            PosterCard(ref.title, ref.image, Modifier.fillMaxWidth()) { onProvider(ref) }
+            PremiumPosterTile(
+                ref.title, ref.image, Modifier.fillMaxWidth(),
+                subtitle = ref.provider.displayName.ifBlank { ref.provider.value },
+            ) { onProvider(ref) }
         }
     }
 }

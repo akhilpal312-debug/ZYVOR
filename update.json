@@ -1,6 +1,6 @@
 {
-  "versionCode": 9,
-  "versionName": "1.0.8",
-  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.8.apk",
-  "notes": "Home screen fix: every provider catalogue now renders as its own poster shelf (title, See All and a horizontal row of real artwork) below the featured deck and For You, so the home screen keeps scrolling with content instead of ending after For You. Titles already shown in the deck or For You are not repeated. Everything else (provider engine, search, playback, downloads, library) is unchanged."
+  "versionCode": 10,
+  "versionName": "1.0.9",
+  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.9.apk",
+  "notes": "UI redesign for every screen except Home, which is unchanged. New cinematic black/silver design across Search (trending chips and a three-column category grid with spring feedback), Movies, TV Shows, More, Notifications, Watchlist, Downloads, Playback settings and provider management. First launch now opens a real Provider Setup screen with a working INSTALL ALL PROVIDERS button: it discovers the source manifest, skips providers that are already installed, verifies each module set, shows per-provider progress and reports failures honestly. Provider Manager adds INSTALL ALL, UPDATE ALL and CHECK ALL, which run real installs, updates and health checks. Duplicate provider results are still preserved and labelled by source everywhere. Home screen layout, carousel and artwork are untouched."
 }

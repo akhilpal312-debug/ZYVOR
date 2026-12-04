@@ -146,12 +146,20 @@ import com.akhilpal.zyvor.ProviderContentRef
         }
         item(key = "synopsis-providers") {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
-                Text(
-                    "Find this title in your providers",
-                    Modifier.padding(bottom = 12.dp),
-                    color = ZyvorOnSurface,
-                    style = MaterialTheme.typography.titleLarge,
-                )
+                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Available on",
+                        Modifier.weight(1f),
+                        color = ZyvorOnSurface,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        "${manager.repository.installedProviders().count { !it.disabled }} sources",
+                        color = ZyvorMuted,
+                        fontSize = 12.sp,
+                    )
+                }
                 StreamPicker(movie, manager, onProviderSelect, palette)
             }
         }

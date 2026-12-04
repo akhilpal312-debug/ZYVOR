@@ -617,6 +617,30 @@ internal fun ZyvorIcon(
                     }
                     drawPath(crescent, color, style = stroke)
                 }
+                "bell" -> {
+                    val body = Path().apply {
+                        moveTo(6f, 16.5f)
+                        lineTo(6f, 10.5f)
+                        cubicTo(6f, 4.5f, 18f, 4.5f, 18f, 10.5f)
+                        lineTo(18f, 16.5f)
+                        lineTo(20f, 18.5f)
+                        lineTo(4f, 18.5f)
+                        close()
+                    }
+                    drawPath(body, color, style = stroke)
+                    line(10f, 20.6f, 14f, 20.6f)
+                }
+                "info" -> {
+                    drawCircle(color, 9f, androidx.compose.ui.geometry.Offset(12f, 12f), style = stroke)
+                    line(12f, 11f, 12f, 16.5f)
+                    drawCircle(color, .9f, androidx.compose.ui.geometry.Offset(12f, 7.8f))
+                }
+                "warning" -> {
+                    val triangle = Path().apply { moveTo(12f, 3f); lineTo(22f, 20.5f); lineTo(2f, 20.5f); close() }
+                    drawPath(triangle, color, style = stroke)
+                    line(12f, 9f, 12f, 15f)
+                    drawCircle(color, .9f, androidx.compose.ui.geometry.Offset(12f, 17.8f))
+                }
                 else -> drawCircle(color, 8f, androidx.compose.ui.geometry.Offset(12f, 12f), style = stroke)
             }
         }

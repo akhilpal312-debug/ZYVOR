@@ -317,34 +317,37 @@ private fun SynopsisActions(
     loading: Boolean,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 22.dp),
-        horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
+        Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (loading) {
-            for ((index, size) in listOf(52.dp, 70.dp, 52.dp).withIndex()) {
-                key(index) { ZyvorShimmer(Modifier.size(size), radius = size / 2) }
-            }
+            ZyvorShimmer(Modifier.weight(1f).height(46.dp), radius = 23.dp)
+            ZyvorShimmer(Modifier.weight(1f).height(46.dp), radius = 23.dp)
         } else {
-            SynopsisCircleButton(
-                icon = secondary?.icon ?: R.drawable.ic_explore,
-                label = secondary?.label ?: "Explore",
-                size = 52.dp,
-                tint = Color.White,
-                action = secondary?.onClick,
+            PremiumPrimaryPill(
+                label = if (play != null) "Watch Now" else playLabel,
+                modifier = Modifier.weight(1.2f),
+                enabled = play != null,
+                onClick = { play?.invoke() },
             )
-            SynopsisPlayCircle(
-                play = play,
-                playLabel = playLabel,
-                size = 70.dp,
-            )
-            SynopsisCircleButton(
+            PremiumGlassPill(
+                label = if (saved) "In Watchlist" else "Watchlist",
+                modifier = Modifier.weight(1f),
                 icon = if (saved) R.drawable.watch_bookmark_filled else R.drawable.watch_bookmark,
-                label = if (saved) "Remove from watchlist" else "Add to watchlist",
-                size = 52.dp,
-                tint = Color.White,
-                action = save,
+                selected = saved,
+                enabled = save != null,
+                onClick = { save?.invoke() },
             )
+            if (secondary != null) {
+                SynopsisCircleButton(
+                    icon = secondary.icon,
+                    label = secondary.label,
+                    size = 46.dp,
+                    tint = Color.White,
+                    action = secondary.onClick,
+                )
+            }
         }
     }
 }

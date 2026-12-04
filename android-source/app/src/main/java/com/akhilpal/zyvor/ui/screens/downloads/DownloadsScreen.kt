@@ -48,13 +48,24 @@ internal fun NativeDownloadsScreen() {
     var missingVideo by rememberSaveable { mutableStateOf(false) }
     var showLocal by rememberSaveable { mutableStateOf(false) }
     BackHandler(showLocal) { showLocal = false }
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().premiumBackdrop().statusBarsPadding()) {
         if (showLocal) {
             PageHeader("Local videos", back = { showLocal = false })
             LocalLibrary()
         } else {
-            PageHeader("Downloads") {
-                TextButton(onClick = { showLocal = true }) { Text("Local videos") }
+            Row(
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp, top = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "Downloads",
+                        color = ZyvorOnSurface, fontSize = 32.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        letterSpacing = (-0.9).sp,
+                    )
+                    Text("Offline copies, ready when you are", color = ZyvorMuted, fontSize = 13.sp)
+                }
+                TextButton(onClick = { showLocal = true }) { Text("Local videos", color = ZyvorOnSurface, fontSize = 12.5.sp) }
             }
             if (downloads.isEmpty()) {
                 LibraryEmptyState(

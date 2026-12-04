@@ -8,19 +8,22 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,7 +50,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.*
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -71,7 +73,6 @@ import com.akhilpal.zyvor.ProviderExtension
 import com.akhilpal.zyvor.R
 import com.akhilpal.zyvor.SearchFilters
 import com.akhilpal.zyvor.SearchHistoryStore
-import com.akhilpal.zyvor.SearchQueryParser
 import com.akhilpal.zyvor.SearchSort
 import com.akhilpal.zyvor.searchMovies
 import kotlinx.coroutines.CancellationException
@@ -85,11 +86,18 @@ internal val SearchSecondary: Color
     get() = if (isZyvorLightMode) Color(0xFF6B6D76) else Color(0xFF8E8E93)
 internal val SearchSurface: Color
     get() = if (isZyvorLightMode) Color(0xFFFFFFFF) else Color(0xFF1C1C1E)
-private val searchFieldShape = RoundedCornerShape(12.dp)
+private val searchFieldShape = RoundedCornerShape(16.dp)
 private val searchTextStyle: TextStyle
     get() = TextStyle(fontFamily = FontFamily.SansSerif, color = ZyvorOnSurface)
 
 private data class SearchSuggestion(val title: String, val fromHistory: Boolean = false)
+
+/** The nine categories the reference shows before "See All". */
+private val searchHeroGenres = listOf(
+    SearchGenre.Action, SearchGenre.Adventure, SearchGenre.Comedy,
+    SearchGenre.Drama, SearchGenre.ScienceFiction, SearchGenre.Horror,
+    SearchGenre.Romance, SearchGenre.Thriller, SearchGenre.Animation,
+)
 
 @Composable
 internal fun SearchScreen(
@@ -115,6 +123,7 @@ internal fun SearchScreen(
     var genreName by rememberSaveable { mutableStateOf<String?>(null) }
     var filters by remember { mutableStateOf(SearchFilters()) }
     var filterSheet by remember { mutableStateOf(false) }
+    var categoriesExpanded by rememberSaveable { mutableStateOf(false) }
     val engineHistory = remember(context) { SearchHistoryStore(context) }
     var trendingBase by remember { mutableStateOf(engineHistory.recent()) }
     val genre = SearchGenre.entries.firstOrNull { it.name == genreName }
@@ -164,6 +173,17 @@ internal fun SearchScreen(
         if (!recognized.isNullOrBlank()) edit(recognized)
     }
 
+    fun startVoiceSearch() {
+        try {
+            voiceInput.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Search movies and TV shows")
+            })
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, "Voice search is unavailable on this device", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     BackHandler(enabled = genre != null || !exploring) {
         when {
             genre != null -> genreName = null
@@ -211,35 +231,23 @@ internal fun SearchScreen(
         }.distinctBy { it.title.lowercase() }.take(12).ifEmpty { listOf(SearchSuggestion(term)) }
     } else emptyList()
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding().imePadding()) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            AnimatedVisibility(
-                visible = exploring,
-                enter = expandVertically(tween(200)) + fadeIn(tween(180)),
-                exit = shrinkVertically(tween(180)) + fadeOut(tween(140)),
+    LazyColumn(
+        Modifier.fillMaxSize().premiumBackdrop().statusBarsPadding().imePadding(),
+        contentPadding = PaddingValues(bottom = 28.dp),
+    ) {
+        item(key = "header") {
+            SearchHeader(
+                exploring = exploring,
+                onBack = { if (exploring) onClose() else { draft = searchInput(query); editing = false; closeKeyboard() } },
+                onOpenSettings = onOpenSettings,
+                onVoice = ::startVoiceSearch,
+            )
+        }
+        item(key = "field") {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "Search",
-                            Modifier.weight(1f),
-                            style = searchTextStyle.copy(fontSize = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
-                        )
-                        Image(
-                            painterResource(R.drawable.zyvor_icon),
-                            contentDescription = "Provider settings",
-                            modifier = Modifier.size(34.dp).clip(CircleShape).pressAction(onClick = onOpenSettings),
-                            contentScale = ContentScale.Crop,
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        IconButton(onClick = onClose, modifier = Modifier.size(34.dp)) {
-                            Icon(painterResource(R.drawable.provider_close), "Close search", Modifier.size(18.dp), tint = SearchSecondary)
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                }
-            }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TitleSearchField(
                     value = draft,
                     onValueChange = {
@@ -250,105 +258,187 @@ internal fun SearchScreen(
                     onActivate = { editing = true },
                     onSubmit = { submit(draft.text) },
                     onClear = { edit("") },
-                    onVoiceSearch = {
-                        try {
-                            voiceInput.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                putExtra(RecognizerIntent.EXTRA_PROMPT, "Search movies and TV shows")
-                            })
-                        } catch (_: ActivityNotFoundException) {
-                            Toast.makeText(context, "Voice search is unavailable on this device", Toast.LENGTH_SHORT).show()
-                        }
-                    },
+                    onVoiceSearch = ::startVoiceSearch,
                     modifier = Modifier.weight(1f),
                 )
                 AnimatedVisibility(
                     visible = !exploring,
-                    enter = expandHorizontally(tween(200), expandFrom = Alignment.End) + fadeIn(tween(180)),
-                    exit = shrinkHorizontally(tween(180), shrinkTowards = Alignment.End) + fadeOut(tween(140)),
+                    enter = fadeIn(spring(stiffness = Spring.StiffnessMediumLow)) + expandVertically(spring(stiffness = Spring.StiffnessMediumLow)),
+                    exit = fadeOut() + shrinkVertically(),
                 ) {
                     Text(
                         "Cancel",
-                        Modifier.padding(start = 8.dp).clip(searchFieldShape).clickable(role = Role.Button, onClick = ::cancel)
-                            .padding(horizontal = 6.dp, vertical = 12.dp),
-                        style = searchTextStyle.copy(color = SearchAccent, fontSize = 15.5.sp, fontWeight = FontWeight.Medium),
+                        Modifier.padding(start = 10.dp).clip(searchFieldShape).clickable(role = Role.Button, onClick = ::cancel)
+                            .padding(horizontal = 4.dp, vertical = 10.dp),
+                        style = searchTextStyle.copy(color = ZyvorOnSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium),
                         maxLines = 1,
                     )
                 }
             }
         }
         when {
-            exploring -> Column(Modifier.fillMaxSize()) {
-                SearchTrending(
-                    recent = trendingBase,
-                    onSubmit = ::submit,
-                    onClear = { saveHistory(emptyList()); engineHistory.clear(); trendingBase = emptyList() },
-                )
-                SearchGenreGrid { genreName = it.name }
-            }
-            editing && term.isEmpty() -> RecentTitleSearches(
-                history,
-                onClear = { saveHistory(emptyList()) },
-                onSubmit = ::submit,
-                onEdit = ::edit,
-                onDelete = { title -> saveHistory(history.filterNot { it == title }) },
-            )
-            editing -> LazyColumn(Modifier.fillMaxSize().springEdge()) {
-                items(suggestions, key = { it.title.lowercase() }) { item ->
-                    TitleSuggestionRow(item, term, onSelect = { submit(item.title) }, onEdit = { edit(item.title) },
-                        showDivider = item != suggestions.last())
+            exploring -> {
+                item(key = "trending") {
+                    SearchTrendingBlock(
+                        recent = trendingBase,
+                        onSubmit = ::submit,
+                        onClear = { saveHistory(emptyList()); engineHistory.clear(); trendingBase = emptyList() },
+                    )
                 }
+                item(key = "categories") {
+                    SearchCategoryGrid(
+                        expanded = categoriesExpanded,
+                        onToggleAll = { categoriesExpanded = !categoriesExpanded },
+                        onSelect = { genreName = it.name },
+                    )
+                }
+                if (trendingBase.isEmpty() && history.isNotEmpty()) {
+                    item(key = "recent-header") {
+                        ZyvorSectionHeader("Recent Searches", actionLabel = "Clear", onAction = { saveHistory(emptyList()) })
+                    }
+                    items(history, key = { "recent:$it" }) { title ->
+                        TitleSuggestionRow(
+                            SearchSuggestion(title, true),
+                            term = "",
+                            onSelect = { submit(title) },
+                            onEdit = { edit(title) },
+                            onRemove = { saveHistory(history.filterNot { item -> item == title }) },
+                            showDivider = false,
+                        )
+                    }
+                }
+            }
+            editing && term.isEmpty() -> {
+                item(key = "recent") {
+                    RecentTitleSearches(
+                        history,
+                        onClear = { saveHistory(emptyList()) },
+                        onSubmit = ::submit,
+                        onEdit = ::edit,
+                        onDelete = { title -> saveHistory(history.filterNot { it == title }) },
+                    )
+                }
+            }
+            editing -> items(suggestions, key = { it.title.lowercase() }) { item ->
+                TitleSuggestionRow(
+                    item, term,
+                    onSelect = { submit(item.title) },
+                    onEdit = { edit(item.title) },
+                    showDivider = item != suggestions.last(),
+                )
             }
             else -> {
                 val providers = manager.repository.installedProviders().filterNot { it.disabled }
                 val source = provider.takeIf { selected ->
                     selected == "all" || selected == "cinemeta" || providers.any { it.value == selected }
                 } ?: "all"
-                Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SearchProviderPicker(source, providers) { provider = it }
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        if (filters.isEmpty) "Filters" else "Filters · on",
-                        Modifier.clip(CircleShape).background(SearchSurface).pressAction { filterSheet = true }
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
-                        style = searchTextStyle.copy(fontSize = 12.5.sp),
-                    )
+                item(key = "results-controls") {
+                    Column {
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 2.dp, bottom = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            SearchProviderPicker(source, providers) { provider = it }
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                if (filters.isEmpty) "Filters" else "Filters · on",
+                                Modifier.clip(CircleShape).background(PremiumGlass)
+                                    .border(.6.dp, PremiumHairline, CircleShape)
+                                    .pressAction { filterSheet = true }
+                                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                                style = searchTextStyle.copy(fontSize = 12.5.sp),
+                            )
+                        }
+                        Row(
+                            Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                            horizontalArrangement = Arrangement.Center,
+                        ) {
+                            listOf("All" to null, "Movies" to "movie", "TV Shows" to "series").forEach { (label, type) ->
+                                val selected = if (type == null) filters.types.isEmpty() else filters.types == setOf(type)
+                                Text(
+                                    label,
+                                    Modifier.padding(horizontal = 3.dp).clip(CircleShape)
+                                        .background(if (selected) ZyvorOnSurface else PremiumGlass)
+                                        .border(.6.dp, if (selected) Color.Transparent else PremiumHairline, CircleShape)
+                                        .pressAction {
+                                            filters = if (type == null) filters.copy(types = emptySet())
+                                            else filters.copy(types = setOf(type))
+                                        }
+                                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                                    color = if (selected) (if (isZyvorLightMode) Color.White else Color.Black) else ZyvorOnSurface,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                            }
+                        }
+                    }
                 }
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp),
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    listOf("All" to null, "Movies" to "movie", "TV Shows" to "series").forEach { (label, type) ->
-                        val selected = if (type == null) filters.types.isEmpty() else filters.types == setOf(type)
-                        Text(
-                            label,
-                            Modifier.padding(horizontal = 3.dp).clip(CircleShape)
-                                .background(if (selected) ZyvorOnSurface else SearchSurface)
-                                .pressAction { filters = if (type == null) filters.copy(types = emptySet()) else filters.copy(types = setOf(type)) }
-                                .padding(horizontal = 14.dp, vertical = 7.dp),
-                            color = if (selected) (if (isZyvorLightMode) Color.White else Color.Black) else ZyvorOnSurface,
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Medium,
+                item(key = "matches") {
+                    Box(Modifier.heightIn(min = 420.dp)) {
+                        SearchMatches(
+                            query,
+                            manager,
+                            providers = providers.filter { source == "all" || (source != "cinemeta" && it.value == source) },
+                            includeCatalog = source == "all" || source == "cinemeta",
+                            onProviderSelect = onProviderSelect,
+                            onMovieSelect = onSelectMovie,
+                            showTopResult = true,
+                            filters = filters,
                         )
                     }
                 }
-                SearchMatches(
-                    query,
-                    manager,
-                    providers = providers.filter { source == "all" || (source != "cinemeta" && it.value == source) },
-                    includeCatalog = source == "all" || source == "cinemeta",
-                    onProviderSelect = onProviderSelect,
-                    onMovieSelect = onSelectMovie,
-                    showTopResult = true,
-                    filters = filters,
-                )
-                if (filterSheet) SearchFilterSheet(
-                    filters = filters,
-                    onApply = { filters = it; filterSheet = false },
-                    onDismiss = { filterSheet = false },
-                )
             }
         }
+    }
+    if (filterSheet) SearchFilterSheet(
+        filters = filters,
+        onApply = { filters = it; filterSheet = false },
+        onDismiss = { filterSheet = false },
+    )
+}
+
+/* ------------------------------------------------------------------ */
+/* Reference chrome                                                    */
+/* ------------------------------------------------------------------ */
+
+@Composable
+private fun SearchHeader(
+    exploring: Boolean,
+    onBack: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onVoice: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SearchCircleButton(R.drawable.provider_back, "Back", onBack)
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            Text(
+                "Search",
+                color = ZyvorOnSurface,
+                fontSize = 27.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.6).sp,
+            )
+        }
+        SearchCircleButton(R.drawable.search_mic, "Voice search", onVoice)
+        Spacer(Modifier.width(6.dp))
+        SearchCircleButton(R.drawable.zyvor_icon, "Provider sources", onOpenSettings, round = false)
+    }
+}
+
+@Composable
+private fun SearchCircleButton(icon: Int, label: String, onClick: () -> Unit, round: Boolean = true) {
+    IconButton(
+        onClick,
+        modifier = Modifier.size(42.dp).clip(CircleShape)
+            .background(PremiumGlass).border(.7.dp, PremiumHairline, CircleShape),
+    ) {
+        Icon(
+            painterResource(icon), label, Modifier.size(if (round) 18.dp else 22.dp),
+            tint = if (round) ZyvorOnSurface else Color.Unspecified,
+        )
     }
 }
 
@@ -367,22 +457,22 @@ private fun TitleSearchField(
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
     Row(
-        modifier.heightIn(min = 46.dp).clip(searchFieldShape).background(SearchSurface)
-            .border(0.75.dp, ZyvorEdge, searchFieldShape)
+        modifier.heightIn(min = 48.dp).clip(searchFieldShape).background(PremiumGlass)
+            .border(.8.dp, if (value.text.isNotEmpty()) ZyvorOnSurface.copy(alpha = .28f) else PremiumHairline, searchFieldShape)
             .clickable(indication = null, interactionSource = null) {
                 onActivate()
                 requester.requestFocus()
                 keyboard?.show()
-            }.padding(start = 12.dp, end = 5.dp),
+            }.padding(start = 14.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(painterResource(R.drawable.provider_search), null, Modifier.size(20.dp), tint = SearchSecondary)
-        Spacer(Modifier.width(8.dp))
+        Icon(painterResource(R.drawable.provider_search), null, Modifier.size(19.dp), tint = SearchSecondary)
+        Spacer(Modifier.width(10.dp))
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
             singleLine = true,
-            textStyle = searchTextStyle.copy(fontSize = 16.sp),
+            textStyle = searchTextStyle.copy(fontSize = 15.5.sp),
             cursorBrush = SolidColor(SearchAccent),
             modifier = Modifier.weight(1f).focusRequester(requester).onFocusChanged { if (it.isFocused) onActivate() }
                 .onPreviewKeyEvent { event ->
@@ -393,10 +483,10 @@ private fun TitleSearchField(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
             decorationBox = { input ->
-                Box(Modifier.fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
+                Box(Modifier.fillMaxWidth().padding(vertical = 11.dp), contentAlignment = Alignment.CenterStart) {
                     if (value.text.isEmpty()) Text(
-                        "Movies, TV Shows and More",
-                        style = searchTextStyle.copy(color = SearchSecondary, fontSize = 16.sp, letterSpacing = (-0.2).sp),
+                        "Search movies, series...",
+                        style = searchTextStyle.copy(color = SearchSecondary, fontSize = 15.5.sp, letterSpacing = (-0.2).sp),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -412,6 +502,81 @@ private fun TitleSearchField(
     }
 }
 
+/* ------------------------------------------------------------------ */
+/* Trending + categories                                               */
+/* ------------------------------------------------------------------ */
+
+@Composable
+private fun SearchTrendingBlock(recent: List<String>, onSubmit: (String) -> Unit, onClear: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "Trending Searches",
+                Modifier.weight(1f),
+                color = ZyvorOnSurface,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-0.2).sp,
+            )
+            if (recent.isNotEmpty()) Text(
+                "Clear History",
+                Modifier.clip(searchFieldShape).clickable(role = Role.Button, onClick = onClear)
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                style = searchTextStyle.copy(color = ZyvorMuted, fontSize = 12.5.sp, fontWeight = FontWeight.Medium),
+            )
+        }
+        val terms = (recent + SearchHistoryStore.trending).distinctBy { it.lowercase() }.take(12)
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
+        ) {
+            items(terms) { term ->
+                Row(
+                    Modifier.clip(CircleShape).background(PremiumGlass)
+                        .border(.7.dp, PremiumHairline, CircleShape)
+                        .pressAction { onSubmit(term) }
+                        .padding(start = 11.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painterResource(if (term in recent) R.drawable.ic_settings_history else R.drawable.provider_search),
+                        null, Modifier.size(14.dp), tint = ZyvorMuted,
+                    )
+                    Spacer(Modifier.width(7.dp))
+                    Text(term, color = ZyvorOnSurface, fontSize = 12.5.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchCategoryGrid(expanded: Boolean, onToggleAll: () -> Unit, onSelect: (SearchGenre) -> Unit) {
+    val visible = if (expanded) SearchGenre.entries else searchHeroGenres
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        ZyvorSectionHeader(
+            "Explore Categories",
+            actionLabel = if (expanded) "Show less" else "See All",
+            onAction = onToggleAll,
+        )
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            modifier = Modifier.fillMaxWidth().heightIn(max = if (expanded) 1400.dp else 420.dp),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
+            userScrollEnabled = expanded,
+        ) {
+            items(visible, key = { it.name }) { genre ->
+                PremiumCategoryTile(genre.title, genre.artwork, onClick = { onSelect(genre) })
+            }
+        }
+    }
+}
+
 @Composable
 private fun RecentTitleSearches(
     history: List<String>,
@@ -420,34 +585,21 @@ private fun RecentTitleSearches(
     onEdit: (String) -> Unit,
     onDelete: (String) -> Unit,
 ) {
-    LazyColumn(Modifier.fillMaxSize().springEdge()) {
-        item {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("Recent Searches", Modifier.weight(1f), style = searchTextStyle.copy(fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold))
-                if (history.isNotEmpty()) Text(
-                    "Clear",
-                    Modifier.clip(searchFieldShape).clickable(role = Role.Button, onClick = onClear)
-                        .padding(horizontal = 8.dp, vertical = 9.dp),
-                    style = searchTextStyle.copy(color = SearchAccent, fontSize = 14.sp, fontWeight = FontWeight.Medium),
-                )
+    Column {
+        ZyvorSectionHeader("Recent Searches", actionLabel = if (history.isEmpty()) null else "Clear", onAction = onClear)
+        if (history.isEmpty()) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 36.dp), contentAlignment = Alignment.Center) {
+                Text("Search movies and TV shows", style = searchTextStyle.copy(color = ZyvorMuted, fontSize = 14.sp))
             }
         }
-        if (history.isEmpty()) item {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 48.dp), contentAlignment = Alignment.Center) {
-                Text("Search movies and TV shows", style = searchTextStyle.copy(color = SearchSecondary, fontSize = 14.5.sp))
-            }
-        }
-        items(history, key = { it }) { title ->
+        history.forEach { title ->
             TitleSuggestionRow(
                 SearchSuggestion(title, true),
                 term = "",
                 onSelect = { onSubmit(title) },
                 onEdit = { onEdit(title) },
                 onRemove = { onDelete(title) },
-                showDivider = title != history.last(),
+                showDivider = false,
             )
         }
     }
@@ -463,17 +615,24 @@ private fun TitleSuggestionRow(
     onRemove: (() -> Unit)? = null,
 ) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 46.dp).clickable(role = Role.Button, onClick = onSelect)
-            .padding(start = 16.dp, end = 8.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClick = onSelect)
+            .padding(start = 6.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            painterResource(if (item.fromHistory) R.drawable.ic_settings_history else R.drawable.provider_search),
-            null,
-            Modifier.size(20.dp),
-            tint = SearchSecondary,
-        )
-        Spacer(Modifier.width(14.dp))
+        Box(
+            Modifier.size(32.dp).clip(CircleShape).background(PremiumGlassRaised),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(if (item.fromHistory) R.drawable.ic_settings_history else R.drawable.provider_search),
+                null,
+                Modifier.size(16.dp),
+                tint = ZyvorMuted,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
         val onSurface = ZyvorOnSurface
         val text = remember(item.title, term, onSurface) {
             buildAnnotatedString {
@@ -485,17 +644,17 @@ private fun TitleSuggestionRow(
                 }
             }
         }
-        Text(text, Modifier.weight(1f), style = searchTextStyle.copy(fontSize = 15.5.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, Modifier.weight(1f), style = searchTextStyle.copy(fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         SearchIconButton(R.drawable.provider_back, "Fill search with ${item.title}", onEdit, rotation = 45f)
         if (onRemove != null) SearchIconButton(R.drawable.provider_close, "Remove ${item.title} from history", onRemove)
     }
-    if (showDivider) HorizontalDivider(Modifier.padding(start = 50.dp, end = 16.dp), 0.5.dp, ZyvorEdge)
+    if (showDivider) HorizontalDivider(Modifier.padding(start = 58.dp, end = 20.dp), 0.5.dp, PremiumHairline)
 }
 
 @Composable
 private fun SearchIconButton(icon: Int, label: String, onClick: () -> Unit, rotation: Float = 0f) {
     IconButton(onClick, Modifier.size(36.dp)) {
-        Icon(painterResource(icon), label, Modifier.size(19.dp).rotate(rotation), tint = SearchSecondary)
+        Icon(painterResource(icon), label, Modifier.size(18.dp).rotate(rotation), tint = ZyvorMuted)
     }
 }
 
@@ -504,69 +663,21 @@ private fun SearchProviderPicker(selected: String, providers: List<ProviderExten
     var open by remember { mutableStateOf(false) }
     val options = listOf("all" to "All sources", "cinemeta" to "Cinemeta") +
         providers.map { it.value to it.displayName.ifBlank { it.value } }
-    Box(Modifier.padding(start = 16.dp, bottom = 4.dp)) {
+    Box {
         Row(
-            Modifier.clip(CircleShape).background(SearchSurface).pressAction { open = true }
-                .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            Modifier.clip(CircleShape).background(PremiumGlass).border(.7.dp, PremiumHairline, CircleShape)
+                .pressAction { open = true }
+                .padding(start = 12.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(options.firstOrNull { it.first == selected }?.second ?: "All sources", style = searchTextStyle.copy(fontSize = 13.sp))
-            Icon(painterResource(R.drawable.expand_more), "Choose search provider", Modifier.padding(start = 4.dp).size(16.dp), tint = SearchSecondary)
+            Text(options.firstOrNull { it.first == selected }?.second ?: "All sources", color = ZyvorOnSurface, fontSize = 12.5.sp)
+            Icon(painterResource(R.drawable.expand_more), "Choose search provider", Modifier.padding(start = 4.dp).size(16.dp), tint = ZyvorMuted)
         }
         ZyvorMenu(open, { open = false }) {
             options.forEach { (id, title) ->
                 DropdownMenuItem(text = { Text(title) }, onClick = { onSelect(id); open = false })
             }
         }
-    }
-}
-
-/* ------------------------------------------------------------------ */
-/* Trending + filters                                                  */
-/* ------------------------------------------------------------------ */
-
-@Composable
-private fun SearchTrending(recent: List<String>, onSubmit: (String) -> Unit, onClear: () -> Unit) {
-    Column(Modifier.padding(bottom = 6.dp)) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                "Trending searches",
-                Modifier.weight(1f),
-                style = searchTextStyle.copy(fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold),
-            )
-            if (recent.isNotEmpty()) Text(
-                "Clear history",
-                Modifier.clip(searchFieldShape).clickable(role = Role.Button, onClick = onClear)
-                    .padding(horizontal = 8.dp, vertical = 9.dp),
-                style = searchTextStyle.copy(color = SearchAccent, fontSize = 13.sp, fontWeight = FontWeight.Medium),
-            )
-        }
-        androidx.compose.foundation.lazy.LazyRow(
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(listOf(SearchHistoryStore.trending.take(8), recent).flatten().distinct().take(12)) { term ->
-                Row(
-                    Modifier
-                        .clip(CircleShape)
-                        .background(SearchSurface)
-                        .pressAction { onSubmit(term) }
-                        .padding(start = 11.dp, end = 13.dp, top = 7.dp, bottom = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        painterResource(if (term in recent) R.drawable.ic_settings_history else R.drawable.provider_search),
-                        null, Modifier.size(14.dp), tint = SearchSecondary,
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(term, style = searchTextStyle.copy(fontSize = 12.5.sp), maxLines = 1)
-                }
-            }
-        }
-        Spacer(Modifier.height(6.dp))
     }
 }
 
@@ -585,12 +696,12 @@ private fun SearchFilterSheet(
                 .padding(18.dp)
                 .clip(RoundedCornerShape(20.dp))
                 .background(MaterialTheme.colorScheme.surface)
-                .border(.6.dp, ZyvorEdge, RoundedCornerShape(20.dp))
+                .border(.6.dp, PremiumHairline, RoundedCornerShape(20.dp))
                 .padding(18.dp),
         ) {
             Text("Search filters", style = MaterialTheme.typography.titleLarge, color = ZyvorOnSurface)
             Spacer(Modifier.height(12.dp))
-            Text("Genres", style = searchTextStyle.copy(color = SearchSecondary, fontSize = 12.sp))
+            Text("Genres", style = searchTextStyle.copy(color = ZyvorMuted, fontSize = 12.sp))
             androidx.compose.foundation.layout.FlowRow(
                 Modifier.fillMaxWidth().padding(vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -600,7 +711,7 @@ private fun SearchFilterSheet(
                     FilterPill(genre, selected = genre in draft.genres) { draft = draft.toggleGenre(genre) }
                 }
             }
-            Text("Language", style = searchTextStyle.copy(color = SearchSecondary, fontSize = 12.sp))
+            Text("Language", style = searchTextStyle.copy(color = ZyvorMuted, fontSize = 12.sp))
             androidx.compose.foundation.layout.FlowRow(
                 Modifier.fillMaxWidth().padding(vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -610,7 +721,7 @@ private fun SearchFilterSheet(
                     FilterPill(language, selected = language in draft.languages) { draft = draft.toggleLanguage(language) }
                 }
             }
-            Text("Release year", style = searchTextStyle.copy(color = SearchSecondary, fontSize = 12.sp))
+            Text("Release year", style = searchTextStyle.copy(color = ZyvorMuted, fontSize = 12.sp))
             androidx.compose.foundation.layout.FlowRow(
                 Modifier.fillMaxWidth().padding(vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -623,7 +734,7 @@ private fun SearchFilterSheet(
                     }
                 }
             }
-            Text("Sort by", style = searchTextStyle.copy(color = SearchSecondary, fontSize = 12.sp))
+            Text("Sort by", style = searchTextStyle.copy(color = ZyvorMuted, fontSize = 12.sp))
             androidx.compose.foundation.layout.FlowRow(
                 Modifier.fillMaxWidth().padding(vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -635,7 +746,7 @@ private fun SearchFilterSheet(
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 TextButton(onClick = { onApply(SearchFilters()) }, modifier = Modifier.weight(1f)) {
-                    Text("Reset", color = SearchSecondary)
+                    Text("Reset", color = ZyvorMuted)
                 }
                 Button(onClick = { onApply(draft) }, modifier = Modifier.weight(1f)) {
                     Text("Apply")

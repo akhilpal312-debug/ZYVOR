@@ -26,14 +26,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import androidx.compose.ui.platform.LocalContext
 import com.akhilpal.zyvor.NativeProviderManager
 import com.akhilpal.zyvor.ProviderExtension
+import com.akhilpal.zyvor.ProviderHealth
+import com.akhilpal.zyvor.ProviderHealthStore
+import com.akhilpal.zyvor.ProviderInstallProgress
+import com.akhilpal.zyvor.ProviderInstallStatus
+import com.akhilpal.zyvor.ProviderInstaller
 import com.akhilpal.zyvor.ProviderSource
 import com.akhilpal.zyvor.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 
 private enum class ProviderPopup {
     Search,
@@ -66,6 +73,11 @@ internal fun ProviderManagerScreen(manager: NativeProviderManager, onBack: () ->
     var testMessage by remember { mutableStateOf("") }
     var testing by remember { mutableStateOf(false) }
     var testFailed by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val installer = remember(manager) { ProviderInstaller(manager) }
+    var bulkRunning by remember { mutableStateOf(false) }
+    var bulkLabel by remember { mutableStateOf("") }
+    var bulkProgress by remember { mutableStateOf(emptyList<ProviderInstallProgress>()) }
 
     LaunchedEffect(source.url, refresh) {
         loading = true
@@ -134,6 +146,76 @@ internal fun ProviderManagerScreen(manager: NativeProviderManager, onBack: () ->
             } finally {
                 active = null
                 testing = false
+            }
+        }
+    }
+
+    fun bulkInstall(all: Boolean) {
+        if (bulkRunning || available.isEmpty()) {
+            if (available.isEmpty()) notify("This source has no providers to install.")
+            return
+        }
+        bulkRunning = true
+        bulkLabel = if (all) "Installing providers" else "Updating providers"
+        bulkProgress = emptyList()
+        scope.launch {
+            try {
+                val result = installer.installAll(available, onlyUpdates = !all) { bulkProgress = it }
+                bulkProgress = result
+                installed = repository.installedProviders()
+                val ok = result.count { it.status == ProviderInstallStatus.Installed || it.status == ProviderInstallStatus.Updated }
+                val failed = result.count { it.status == ProviderInstallStatus.Failed }
+                val skipped = result.count { it.status == ProviderInstallStatus.Skipped }
+                notify(
+                    when {
+                        result.isEmpty() -> "No providers to install."
+                        failed > 0 -> "$ok ready · $failed failed · $skipped already installed"
+                        ok == 0 -> "Everything is already installed ($skipped)"
+                        else -> "$ok provider(s) ready · $skipped already installed"
+                    },
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                notify(failure.localizedMessage ?: "Bulk installation failed.")
+            } finally {
+                bulkRunning = false
+            }
+        }
+    }
+
+    fun checkAll() {
+        if (bulkRunning) return
+        val targets = installed.filterNot { it.disabled }
+        if (targets.isEmpty()) {
+            notify("No enabled providers to check.")
+            return
+        }
+        bulkRunning = true
+        bulkLabel = "Checking provider health"
+        bulkProgress = emptyList()
+        scope.launch {
+            val store = ProviderHealthStore(context)
+            var ok = 0
+            try {
+                targets.forEachIndexed { index, provider ->
+                    bulkLabel = "Checking ${provider.displayName} · ${index + 1} of ${targets.size}"
+                    val outcome = runCatching {
+                        withTimeout(45_000) { manager.testProvider(provider) {} }
+                    }
+                    val report = outcome.fold(
+                        onSuccess = { ProviderHealth(true, it, "", System.currentTimeMillis(), "catalog, meta, stream") },
+                        onFailure = {
+                            ProviderHealth(false, "Health check failed", it.localizedMessage ?: it::class.java.simpleName, System.currentTimeMillis(), "")
+                        },
+                    )
+                    if (report.ok) ok++
+                    store.put("${provider.source.author}:${provider.value}", report)
+                }
+                notify("Health check finished · $ok of ${targets.size} healthy")
+            } finally {
+                bulkRunning = false
+                bulkLabel = ""
             }
         }
     }
@@ -238,6 +320,14 @@ internal fun ProviderManagerScreen(manager: NativeProviderManager, onBack: () ->
                         text = { Text("Installed (${installed.size})") },
                     )
                 }
+                ProviderBulkBar(
+                    running = bulkRunning,
+                    label = bulkLabel,
+                    progress = bulkProgress,
+                    onInstallAll = { bulkInstall(all = true) },
+                    onUpdateAll = { bulkInstall(all = false) },
+                    onCheckAll = { checkAll() },
+                )
                 if (filter.isNotEmpty())
                     Row(
                         Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
@@ -560,5 +650,87 @@ private fun ProviderInputDialog(
             }
         },
         dismissButton = { TextButton(onClick = dismiss) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun ProviderBulkBar(
+    running: Boolean,
+    label: String,
+    progress: List<ProviderInstallProgress>,
+    onInstallAll: () -> Unit,
+    onUpdateAll: () -> Unit,
+    onCheckAll: () -> Unit,
+) {
+    val succeeded = progress.count {
+        it.status == ProviderInstallStatus.Installed || it.status == ProviderInstallStatus.Updated
+    }
+    val failed = progress.count { it.status == ProviderInstallStatus.Failed }
+    val skipped = progress.count { it.status == ProviderInstallStatus.Skipped }
+    val active = progress.count { it.status == ProviderInstallStatus.Installing }
+    val completed = progress.count { it.status != ProviderInstallStatus.Pending && it.status != ProviderInstallStatus.Installing }
+    Column(
+        Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 8.dp)
+            .clip(PremiumTileShape)
+            .background(PremiumGlass.copy(alpha = .88f))
+            .border(.6.dp, PremiumHairline, PremiumTileShape)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BulkActionPill("INSTALL ALL", running, Modifier.weight(1f), onInstallAll)
+            BulkActionPill("UPDATE ALL", running, Modifier.weight(1f), onUpdateAll)
+            BulkActionPill("CHECK ALL", running, Modifier.weight(1f), onCheckAll)
+        }
+        if (running || progress.isNotEmpty()) {
+            Spacer(Modifier.height(9.dp))
+            val headline = when {
+                running && active > 0 -> "$label · $active installing"
+                running -> label
+                failed > 0 -> "$succeeded ready · $failed failed · $skipped already installed"
+                succeeded > 0 -> "$succeeded ready · $skipped already installed"
+                else -> "Finished"
+            }
+            Text(
+                headline,
+                color = if (failed > 0 && !running) Color(0xFFEFBDBD) else ZyvorOnSurface,
+                fontSize = 11.5.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (progress.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                PremiumProgressBar(
+                    if (progress.isEmpty()) 0f else completed.toFloat() / progress.size,
+                    height = 3.dp,
+                )
+                val failure = progress.firstOrNull { it.status == ProviderInstallStatus.Failed }
+                if (failure != null) {
+                    Spacer(Modifier.height(5.dp))
+                    Text(
+                        "${failure.provider.displayName}: ${failure.message}",
+                        color = Color(0xFFEFBDBD), fontSize = 10.5.sp, lineHeight = 14.sp, maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BulkActionPill(label: String, running: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Text(
+        label,
+        modifier.height(34.dp).clip(RoundedCornerShape(10.dp))
+            .background(if (running) PremiumGlassRaised else ZyvorOnSurface.copy(alpha = if (isZyvorLightMode) 1f else .92f))
+            .pressAction(enabled = !running, onClick = onClick)
+            .wrapContentHeight(Alignment.CenterVertically)
+            .padding(horizontal = 6.dp),
+        color = if (running) ZyvorMuted else (if (isZyvorLightMode) Color.White else Color.Black),
+        fontSize = 10.5.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = .4.sp,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        maxLines = 1,
     )
 }

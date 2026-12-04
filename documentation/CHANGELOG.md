@@ -3,6 +3,56 @@
 All notable changes to ZYVOR. Format loosely follows Keep a Changelog; versions follow the Android
 `versionCode` ordering.
 
+## [1.0.9] — 2026-12-04 · versionCode 10
+
+Same application ID and signing key, installs over 1.0.0–1.0.8.
+
+### Added
+- **First-launch Provider Setup.** When the only provider present is the bundled one, ZYVOR opens a
+  dedicated setup screen (WELCOME TO ZYVOR) before the normal experience. Its **INSTALL ALL
+  PROVIDERS** button is a real workflow: it reads the source manifest over HTTPS, lists every
+  provider with version, type and author, skips providers that are already installed at the same
+  version, installs the rest through the existing sandboxed module pipeline, verifies each module set
+  by reading it back from disk, and reports discovered / installed / installing / succeeded / failed /
+  unsupported counts plus per-provider progress. **SKIP FOR NOW** is always available, the screen is
+  shown once (`providerSetupSeen`), and Provider Manager remains reachable afterwards. A failed
+  download never blocks the app.
+- **Provider Manager bulk actions.** INSTALL ALL, UPDATE ALL and CHECK ALL, with live progress, a
+  failure line and real health results written to the diagnostics store. UPDATE ALL skips providers
+  that are missing and only updates newer versions; CHECK ALL runs the existing provider test with a
+  45 s timeout per provider.
+- Shared premium design system (`ZyvorPremium.kt`): section headers with See All, poster tiles with
+  captions, category tiles, white/glass pill actions, glass rows, status chips and progress rails.
+
+### Changed
+- **Search redesigned to the supplied reference.** Back / Search / voice header, a glass search field,
+  Trending Searches with Clear History, a three-column Explore Categories grid with See All, then the
+  existing debounced suggestions and multi-source results. Existing behaviour is preserved: debounce,
+  typo-tolerant catalog search, history, filters, provider picker, voice input and cancellation of
+  outdated requests. Chips and tiles use spring press feedback; no animation blocks input.
+- **Movies / TV Shows / Web Series / Anime** now use the reference layout: large title, subtitle,
+  search circle, rounded filter pills, a "Popular Movies" section header with See All, and a
+  three-column poster grid with title and year under each poster.
+- **More** and **Watchlist** match the reference grouping (LIBRARY / EXPLORE / PLAYBACK / SOURCES),
+  with the profile avatar, glass rows and the developer footer.
+- **Notifications** rebuilt as card sections (SYSTEM NOTIFICATIONS, DOWNLOADS, PROVIDER ALERTS) with
+  icon, title, timestamp/source and chevron, reading real download records and provider health
+  failures.
+- **Details screen actions** are now the reference pills: white **Watch Now** and glass
+  **Watchlist**, with Explore kept as a circle button. The provider block is labelled **Available on**
+  with the live count of enabled sources; every provider result stays separate and selectable.
+- **Downloads** and **Playback settings** adopt the same glass grouping and typography.
+
+### Unchanged
+- **Home screen is untouched**: same layout, carousel, poster cards, navigation, colours, typography,
+  animations and navigation behaviour (only the composer files of other screens changed).
+- Provider engine, module format, auth, playback, downloads, watchlist and history logic.
+
+### Notes
+- No APK side-loading, no `REQUEST_INSTALL_PACKAGES`, no installer bypass: providers remain HTTPS
+  JavaScript module sets executed in the existing sandboxed runtime. Third-party packages that do not
+  follow that documented format are reported as unsupported instead of being pretended to install.
+
 ## [1.0.8] — 2026-12-04 · versionCode 9
 
 Same application ID and signing key, installs over 1.0.0–1.0.7.

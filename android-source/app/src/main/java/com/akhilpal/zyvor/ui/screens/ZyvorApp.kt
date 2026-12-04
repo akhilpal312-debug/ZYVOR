@@ -111,6 +111,16 @@ fun ZyvorApp() {
     }
     var onboardingSeen by rememberSaveable { mutableStateOf(prefs.getBoolean("onboardingSeen", false)) }
     var showOnboarding by rememberSaveable { mutableStateOf(!onboardingSeen) }
+    var providerSetupSeen by rememberSaveable { mutableStateOf(prefs.getBoolean("providerSetupSeen", false)) }
+    var showProviderSetup by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(providersReady, showSplash, providerSetupSeen) {
+        // First launch: if the only provider present is the bundled one, the user
+        // still has to add streaming sources. The setup screen is shown once and
+        // never blocks the app afterwards.
+        if (providersReady && !providerSetupSeen && !showSplash) {
+            showProviderSetup = providerRepository.installedProviders().none { it.value != "airflix" && !it.disabled }
+        }
+    }
     val screenStateHolder = rememberSaveableStateHolder()
     var selected by remember { mutableStateOf<Movie?>(null) }
     var movies by remember { mutableStateOf(emptyList<Movie>()) }
@@ -588,7 +598,34 @@ fun ZyvorApp() {
             onSubmitted = { stars -> myRating = stars; ratingPrompt = false },
         )
     }
-    if (showOnboarding) {
+    if (showProviderSetup) {
+        ProviderSetupScreen(
+            manager = providerManager,
+            onFinished = {
+                providerSetupSeen = true
+                showProviderSetup = false
+                showOnboarding = false
+                onboardingSeen = true
+                prefs.edit().putBoolean("providerSetupSeen", true).putBoolean("onboardingSeen", true).apply()
+            },
+            onSkip = {
+                providerSetupSeen = true
+                showProviderSetup = false
+                showOnboarding = false
+                onboardingSeen = true
+                prefs.edit().putBoolean("providerSetupSeen", true).putBoolean("onboardingSeen", true).apply()
+            },
+            onOpenManager = {
+                providerSetupSeen = true
+                showProviderSetup = false
+                showOnboarding = false
+                onboardingSeen = true
+                prefs.edit().putBoolean("providerSetupSeen", true).putBoolean("onboardingSeen", true).apply()
+                tab = Tab.More
+                moreRoute = "providers"
+            },
+        )
+    } else if (showOnboarding) {
         OnboardingScreen(
             onFinished = {
                 showOnboarding = false
