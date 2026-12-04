@@ -1,6 +1,6 @@
 {
   "versionCode": 12,
   "versionName": "1.0.11",
-  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.10.apk",
+  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.11.apk",
   "notes": "Fixed search crash: search no longer resets its pending-source counter on every result update and Lazy lists use stable unique keys, so searching no longer force-closes the app. Keeps all provider/catalog results."
 }
