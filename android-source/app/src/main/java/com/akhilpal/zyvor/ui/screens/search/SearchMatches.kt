@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -59,7 +60,7 @@ internal fun SearchMatches(
     var attempt by remember(term, providers, includeCatalog) { mutableIntStateOf(0) }
     val batches = remember(term, providers, includeCatalog, attempt) { mutableStateListOf<SearchBatch>() }
     val sourceCount = providers.size + if (includeCatalog) 2 else 0
-    var pending by remember(batches, term, providers, includeCatalog, attempt) { mutableIntStateOf(sourceCount) }
+    var pending by remember(term, providers, includeCatalog, attempt) { mutableIntStateOf(sourceCount) }
     val unsuccessful = remember(term, providers, includeCatalog, attempt) { mutableStateListOf<Pair<String, Boolean>>() }
     val failures = unsuccessful.count { it.second }
 
@@ -158,10 +159,10 @@ internal fun SearchMatches(
                     LazyRow(Modifier.springEdge(horizontal = true), contentPadding = PaddingValues(horizontal = 18.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         when (batch) {
-                            is SearchBatch.Provider -> items(batch.titles, key = { it.link }) { item ->
+                            is SearchBatch.Provider -> itemsIndexed(batch.titles, key = { index, item -> "${item.link}#$index" }) { _, item ->
                                 PosterCard(item.title, item.image) { onProviderSelect(item) }
                             }
-                            is SearchBatch.Catalog -> items(batch.titles, key = { it.id }) { item ->
+                            is SearchBatch.Catalog -> itemsIndexed(batch.titles, key = { index, item -> "${item.id}#$index" }) { _, item ->
                                 PosterCard(item.title, item.poster) { onMovieSelect(item) }
                             }
                         }

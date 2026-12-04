@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -392,13 +393,13 @@ internal fun LiquidHomeScreen(
                             contentPadding = PaddingValues(horizontal = 20.dp),
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            items(forYou, key = { it.link.ifBlank { it.title } }) { post ->
+                            itemsIndexed(forYou, key = { index, post -> "${post.link.ifBlank { post.title }}#$index" }) { _, post ->
                                 LiquidPosterTile(post = post, skin = skin) { onSelect(it) }
                             }
                         }
                     }
                 }
-                items(shelfRows, key = { "shelf-${it.title}-${it.filter}" }) { shelf ->
+                itemsIndexed(shelfRows, key = { index, shelf -> "shelf-${shelf.title}-${shelf.filter}-$index" }) { _, shelf ->
                     Column(Modifier.padding(top = 4.dp)) {
                         LiquidSectionHeader(
                             title = shelf.title,
@@ -410,7 +411,7 @@ internal fun LiquidHomeScreen(
                             contentPadding = PaddingValues(horizontal = 20.dp),
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            items(shelf.posts, key = { it.link.ifBlank { it.title } }) { post ->
+                            itemsIndexed(shelf.posts, key = { index, post -> "${post.link.ifBlank { post.title }}#$index" }) { _, post ->
                                 LiquidPosterTile(post = post, skin = skin) { onSelect(it) }
                             }
                         }

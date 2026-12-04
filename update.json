@@ -1,6 +1,6 @@
 {
-  "versionCode": 11,
-  "versionName": "1.0.10",
+  "versionCode": 12,
+  "versionName": "1.0.11",
   "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.10.apk",
-  "notes": "Fixed provider content not showing below the first screen: every provider shelf, catalog and search result now keeps all titles (no cross-shelf or global-title deduplication), so scrolling shows all provider content. Repeating provider results are preserved and labelled by source. Version bump and republished release assets."
+  "notes": "Fixed search crash: search no longer resets its pending-source counter on every result update and Lazy lists use stable unique keys, so searching no longer force-closes the app. Keeps all provider/catalog results."
 }
