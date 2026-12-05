@@ -1,6 +1,6 @@
 {
-  "versionCode": 15,
-  "versionName": "1.0.14",
-  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.14.apk",
-  "notes": "Profiles, avatars, anime and a provider-wise home screen. Create up to several viewer profiles, each with its own watch history, continue watching, watchlist and player preferences; pick from 120 bundled offline avatars (DiceBear Notionists, Open Peeps, Lorelei) or upload your own photo from the gallery. Tap the avatar on Home to switch profiles. The Movies tab is now Anime: a dedicated screen that collects anime films and series from every installed provider, keeps each provider's results separate and adds search and genre filters. Home now lists a section per installed provider with that provider's own rows instead of requiring a manual source switch; the source drawer still filters to one provider. Video enhancement stays OFF until you turn it on, and its setting is now per profile. Movies remain available from the home category rail and search."
+  "versionCode": 16,
+  "versionName": "1.0.15",
+  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.15.apk",
+  "notes": "Fixes PrimeMirror, NetflixMirror and DisneyMirror, which returned no titles because the endpoint their modules hardcode (net52.cc) stopped serving. ZYVOR now reads the mirror family's current address from the provider URL configuration it already downloads and fills the provider's own baseUrlOverride once, so the mirrors request a live domain instead of the dead one; a value you set yourself is never overwritten. providerContext.getBaseUrl also answers for the mirror provider ids now. Everything from 1.0.14 is unchanged: profiles with 120 bundled offline avatars, the Anime tab, the provider-wise Home screen and video enhancement off by default."
 }

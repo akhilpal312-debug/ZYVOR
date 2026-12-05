@@ -3,6 +3,7 @@ package com.akhilpal.zyvor
 import android.content.Context
 import kotlinx.coroutines.CancellationException
 import org.json.JSONObject
+import java.security.MessageDigest
 
 /** Provider API corresponding to the original ZYVOR provider manager. */
 internal class NativeProviderManager(
@@ -10,7 +11,8 @@ internal class NativeProviderManager(
     val repository: NativeProviderRepository,
     private val runtime: ProviderRuntime,
 ) {
-    private val statePrefs = context.applicationContext.getSharedPreferences("provider-runtime-state", Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val statePrefs = appContext.getSharedPreferences("provider-runtime-state", Context.MODE_PRIVATE)
 
     suspend fun initialize() {
         repository.initialize()
@@ -158,6 +160,7 @@ internal class NativeProviderManager(
             runCatching { JSONObject(raw).toProviderMap() }.getOrNull()
         }.orEmpty()
         val result = try {
+            applyMirrorBaseUrl(provider)
             runtime.invoke(
                 moduleCode = code,
                 providerValue = provider.value,
@@ -177,9 +180,38 @@ internal class NativeProviderManager(
 
     private suspend fun module(provider: ProviderExtension, name: String): String? = repository.module(provider, name)
 
+    /**
+     * The mirror providers (PrimeMirror, NetflixMirror, DisneyMirror) ship a hardcoded endpoint that
+     * upstream rotates without notice, so they fail as soon as the old domain stops serving. Their own
+     * supported override key is `baseUrlOverride` in the provider key-value store, which the desktop
+     * client normally fills from a settings screen. ZYVOR resolves it from the provider URL
+     * configuration it already downloads and writes it once, leaving a user value untouched.
+     */
+    private suspend fun applyMirrorBaseUrl(provider: ProviderExtension) {
+        if (provider.value.lowercase() !in MIRROR_FAMILY) return
+        val sessionKey = "provider:${provider.source.url}:${provider.value}"
+        val prefs = appContext.getSharedPreferences(
+            "provider-kv-" + sha256(sessionKey).take(32),
+            Context.MODE_PRIVATE,
+        )
+        val stored = prefs.getString(BASE_URL_KEY, null)
+            ?.let { raw -> runCatching { JSONObject(raw).optString("value") }.getOrNull() }
+        if (!stored.isNullOrBlank()) return
+        val resolved = runCatching { runtime.resolveBaseUrl(provider.value) }.getOrNull()
+        if (resolved.isNullOrBlank()) return
+        runCatching {
+            prefs.edit().putString(BASE_URL_KEY, JSONObject().put("value", resolved).toString()).apply()
+        }
+    }
+
+    private fun sha256(value: String): String = MessageDigest.getInstance("SHA-256")
+        .digest(value.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+
     private fun stateKey(value: String) = "provider:$value"
 
     companion object {
+        private const val BASE_URL_KEY = "value:baseUrlOverride"
+        private val MIRROR_FAMILY = setOf("primemirror", "netflixmirror", "disneymirror")
         private val commonHeaders = mapOf(
             "User-Agent" to "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
             "Accept-Language" to "en-US,en;q=0.9",

@@ -3,6 +3,21 @@
 All notable changes to ZYVOR. Format loosely follows Keep a Changelog; versions follow the Android
 `versionCode` ordering.
 
+## [1.0.15] — 2026-12-05 · versionCode 16
+
+Same application ID and signing key, installs over 1.0.0–1.0.14.
+
+### Fixed
+- **PrimeMirror, NetflixMirror and DisneyMirror returned no titles.** Those modules ship a hardcoded
+  endpoint (`net52.cc`) that upstream rotates; the domain now answers 404, and the only override they
+  accept is `baseUrlOverride` in their own provider key-value store, which the desktop client fills
+  from a settings screen ZYVOR does not show. ZYVOR now resolves the family's current address from
+  the same `urls.json` configuration it already uses for every other provider and seeds
+  `baseUrlOverride` once per provider, leaving any value that is already stored untouched.
+- `providerContext.getBaseUrl()` now also answers for the mirror ids (`primeMirror`, `netflixMirror`,
+  `disneyMirror`), which are published under the shared `nfMirror` entry instead of their own name.
+  Their cookie/verification prompt on first play is unchanged.
+
 ## [1.0.9] — 2026-12-04 · versionCode 10
 
 Same application ID and signing key, installs over 1.0.0–1.0.8.

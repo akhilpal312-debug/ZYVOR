@@ -170,7 +170,12 @@ internal class ProviderRuntime {
             require(requests.incrementAndGet() <= 256) { "Provider request limit reached." }
             val result = when (operation) {
                 "fetch" -> ProviderHttp.fetch(args, owner)
-                "getBaseUrl" -> getBaseUrl(args.optString("providerValue"))
+                "getBaseUrl" -> getBaseUrl(args.optString("providerValue")).ifBlank {
+                    // Mirror family modules expect the shared mirror entry, not their own id.
+                    baseUrlKeys(args.optString("providerValue")).drop(1)
+                        .firstNotNullOfOrNull { key -> runCatching { getBaseUrl(key) }.getOrNull()?.takeIf(String::isNotBlank) }
+                        .orEmpty()
+                }
                 "crypto" -> crypto(args)
                 "openWebView" -> openWebView(args, owner)
                 "getCookies" -> ProviderHttp.cookieMap(owner, args.getString("url"))
@@ -218,19 +223,27 @@ internal class ProviderRuntime {
         MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
 
+    /** Resolve the current public address of a provider from the shared provider URL configuration. */
+    suspend fun resolveBaseUrl(providerValue: String): String = getBaseUrl(providerValue)
+
     private suspend fun getBaseUrl(providerValue: String): String {
         val urls = urlsCache ?: fetchJsonObject(URLS_ENDPOINT).also { urlsCache = it }
-        val current = urls.keys().asSequence()
-            .firstOrNull { it.equals(providerValue, ignoreCase = true) }
-            ?.let { urls.optJSONObject(it)?.optString("url") }
-            .orEmpty()
-        if (current.isNotBlank()) return current
+        val keys = baseUrlKeys(providerValue)
+        keys.firstNotNullOfOrNull { key -> urls.urlFor(key) }?.let { return it }
         val legacy = legacyUrlsCache ?: fetchJsonObject(LEGACY_URLS_ENDPOINT).also { legacyUrlsCache = it }
-        return legacy.keys().asSequence()
-            .firstOrNull { it.equals(providerValue, ignoreCase = true) }
-            ?.let { legacy.optJSONObject(it)?.optString("url") }
-            .orEmpty()
+        return keys.firstNotNullOfOrNull { key -> legacy.urlFor(key) }.orEmpty()
     }
+
+    /** Providers that share one mirror endpoint family but are published under their own ids. */
+    private fun baseUrlKeys(providerValue: String): List<String> = when (providerValue.lowercase()) {
+        "primemirror", "netflixmirror", "disneymirror" -> listOf(providerValue, "nfMirror")
+        else -> listOf(providerValue)
+    }
+
+    private fun JSONObject.urlFor(key: String): String? = keys().asSequence()
+        .firstOrNull { it.equals(key, ignoreCase = true) }
+        ?.let { optJSONObject(it)?.optString("url") }
+        ?.takeIf { it.isNotBlank() }
 
     private suspend fun crypto(args: JSONObject): Any = withContext(Dispatchers.Default) {
         when (args.optString("method")) {
