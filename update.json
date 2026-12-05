@@ -2,5 +2,5 @@
   "versionCode": 13,
   "versionName": "1.0.12",
   "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.12.apk",
-  "notes": "Real search crash fix: the search screen nested a second scrolling list inside its own list, which Android Compose cannot measure and throws on, so any search closed the app. The results list is now measured with the real screen height, so search results open and scroll normally."
+  "notes": "Real search crash fix: the search screen nested a second scrolling list inside its own list, which Android Compose cannot measure and throws on, so any search closed the app. The results list is now measured with the real screen height, so search results open and scroll normally. Update from inside the app or from the v1.0.12 release page."
 }
