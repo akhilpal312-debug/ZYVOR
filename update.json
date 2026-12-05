@@ -2,5 +2,5 @@
   "versionCode": 14,
   "versionName": "1.0.13",
   "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.13.apk",
-  "notes": "Video Enhance is now a real two-pass GPU pipeline: contrast-adaptive sharpening (edge detail with halo clamping) followed by filmic tone mapping (shadow lift, S-curve, highlight roll-off). Pick Off / Balanced / Cinematic / Strong from Player settings, switch it live during playback, and it pauses itself in Battery Saver, at low battery or when the phone runs hot. On Android 12 and older the previous light colour lift is used instead. This is detail enhancement, not AI upscaling. Search crash fix from 1.0.12 is included."
+  "notes": "Video Enhance is now a real two-pass GPU pipeline: contrast-adaptive sharpening (edge detail with halo clamping) followed by filmic tone mapping (shadow lift, S-curve, highlight roll-off). Pick Off / Balanced / Cinematic / Strong from Player settings, switch it live during playback, and it pauses itself in Battery Saver, at low battery or when the phone runs hot. On Android 12 and older the previous light colour lift is used instead. This is detail enhancement, not AI upscaling. Search crash fix from 1.0.12 is included. The AAB is published alongside the APK on the release page."
 }
