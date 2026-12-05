@@ -35,6 +35,9 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import com.akhilpal.zyvor.backend.player.EnhancePreset
+import com.akhilpal.zyvor.backend.player.VideoEnhance
+import com.akhilpal.zyvor.backend.player.VideoEnhanceController
 
 /** Native stream playback with provider-supplied request headers. */
 @Composable
@@ -47,7 +50,8 @@ internal fun NativeStreamPlayer(
     startPositionMs: Long = 0,
     onReleasePosition: (Long, Long) -> Unit = { _, _ -> },
     playbackSpeed: Float = 1f,
-    videoEnhance: Boolean = false,
+    enhancePreset: EnhancePreset = EnhancePreset.OFF,
+    enhanceActive: Boolean = false,
     resizeMode: Int = AspectRatioFrameLayout.RESIZE_MODE_FIT,
     subtitleFontSizeSp: Float = 20f,
     subtitleOpacity: Float = 1f,
@@ -69,6 +73,7 @@ internal fun NativeStreamPlayer(
     val normalizedHeaders = remember(headers) { headers.toMap() }
     val subtitleTracks = remember(subtitles) { subtitles.toList() }
     val requestedResizeMode = resizeMode
+    val enhancer = remember { VideoEnhanceController() }
 
     val player = remember(context, url, normalizedHeaders, subtitleTracks, streamType, externalPlayer) {
         if (externalPlayer != null) return@remember externalPlayer
@@ -85,9 +90,9 @@ internal fun NativeStreamPlayer(
             .setMediaSourceFactory(mediaSourceFactory)
             .build()
             .apply {
-                // The effect pipeline has to exist before prepare() so the toggle can be
-                // switched during playback without rebuilding the player.
-                applyVideoEnhance(videoEnhance)
+                // On devices without AGSL the Media3 colour pass is the fallback; the AGSL
+                // chain is attached to the TextureView instead, so it can be toggled live.
+                applyColorEnhance(!VideoEnhance.supported && enhanceActive && enhancePreset != EnhancePreset.OFF)
                 val uri = Uri.parse(url)
                 val mediaItemBuilder = MediaItem.Builder()
                     .setUri(uri)
@@ -148,6 +153,7 @@ internal fun NativeStreamPlayer(
             player.removeListener(listener)
             savePosition.value(player.currentPosition, player.duration)
             currentOnPlayerReady.value(null)
+            enhancer.release()
             if (externalPlayer == null) (player as? ExoPlayer)?.release()
         }
     }
@@ -156,8 +162,8 @@ internal fun NativeStreamPlayer(
         player.setPlaybackParameters(PlaybackParameters(playbackSpeed))
     }
 
-    androidx.compose.runtime.LaunchedEffect(player, videoEnhance) {
-        player.applyVideoEnhance(videoEnhance)
+    androidx.compose.runtime.LaunchedEffect(player, enhancePreset, enhanceActive) {
+        player.applyColorEnhance(!VideoEnhance.supported && enhanceActive && enhancePreset != EnhancePreset.OFF)
     }
 
     var videoView by remember { mutableStateOf<TextureView?>(null) }
@@ -184,6 +190,7 @@ internal fun NativeStreamPlayer(
         factory = { viewContext ->
             (LayoutInflater.from(viewContext).inflate(R.layout.watch_video_surface, null) as PlayerView).apply {
                 videoView = videoSurfaceView as? TextureView
+                enhancer.update(videoView, enhancePreset, enhanceActive)
                 this.player = player
                 this.resizeMode = requestedResizeMode
                 applySubtitleStyle(subtitleFontSizeSp, subtitleOpacity, subtitleBottomPadding)
@@ -192,6 +199,7 @@ internal fun NativeStreamPlayer(
         },
         update = {
             it.player = player
+            enhancer.update(it.videoSurfaceView as? TextureView, enhancePreset, enhanceActive)
             it.resizeMode = requestedResizeMode
             it.useController = showController
             it.applySubtitleStyle(subtitleFontSizeSp, subtitleOpacity, subtitleBottomPadding)
@@ -201,12 +209,13 @@ internal fun NativeStreamPlayer(
 }
 
 /**
- * Video Enhance: a contrast, brightness and saturation lift applied on the GPU before the
- * frame reaches the surface. Unsupported by DRM streams and extension renderers, so any
- * failure falls back to normal playback instead of breaking it.
+ * Pre-Android 13 fallback for Video Enhance: a small contrast, brightness and saturation lift
+ * applied by the Media3 effect pipeline. The real two-pass AGSL chain lives in
+ * `backend/player/VideoEnhanceEngine.kt`; this path only exists so older devices still get a
+ * usable toggle. Any failure is swallowed so playback never breaks.
  */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-internal fun Player.applyVideoEnhance(enabled: Boolean) {
+internal fun Player.applyColorEnhance(enabled: Boolean) {
     val exo = this as? ExoPlayer ?: return
     val effects: List<androidx.media3.common.Effect> =
         if (enabled) {

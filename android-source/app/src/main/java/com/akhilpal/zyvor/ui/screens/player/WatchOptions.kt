@@ -56,6 +56,7 @@ import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.common.images.WebImage
 import com.akhilpal.zyvor.R
 import com.akhilpal.zyvor.Source
+import com.akhilpal.zyvor.backend.player.EnhancePreset
 import kotlinx.coroutines.delay
 
 internal enum class WatchMenu(val title: String) {
@@ -66,6 +67,7 @@ internal enum class WatchMenu(val title: String) {
     AUDIO("Audio track"),
     SPEED("Playback speed"),
     RESIZE("Video size"),
+    ENHANCE("Enhance video"),
     SLEEP("Sleep timer"),
     QUEUE("Up next"),
 }
@@ -458,8 +460,9 @@ internal fun WatchOptions(
     toggleRepeat: () -> Unit,
     toggleAutoplay: () -> Unit,
     setSleep: (Int) -> Unit,
-    videoEnhance: Boolean = false,
-    toggleVideoEnhance: () -> Unit = {},
+    enhancePreset: EnhancePreset = EnhancePreset.OFF,
+    enhanceNotice: String = "",
+    setEnhancePreset: (EnhancePreset) -> Unit = {},
     onOpenCast: (() -> Unit)? = null,
     palette: SynopsisPalette? = null,
 ) {
@@ -483,12 +486,13 @@ internal fun WatchOptions(
                 Option(WatchMenu.SOURCES.title, hasSubmenu = true, icon = R.drawable.provider_sources, palette = palette) { open(WatchMenu.SOURCES) }
                 Option(WatchMenu.RESIZE.title, hasSubmenu = true, icon = R.drawable.ic_aspect_ratio, palette = palette) { open(WatchMenu.RESIZE) }
                 Option(
-                    label = "Video Enhance",
-                    selected = videoEnhance,
+                    label =
+                        if (enhancePreset == EnhancePreset.OFF) "Video Enhance"
+                        else "Video Enhance · ${enhancePreset.label}",
+                    hasSubmenu = true,
                     icon = R.drawable.ic_settings_streaming_quality,
                     palette = palette,
-                    click = toggleVideoEnhance,
-                )
+                ) { open(WatchMenu.ENHANCE) }
                 Option(WatchMenu.SLEEP.title, hasSubmenu = true, icon = R.drawable.ic_sleep_timer, palette = palette) { open(WatchMenu.SLEEP) }
                 if (choices.isNotEmpty()) {
                     Option("Up next", hasSubmenu = true, icon = R.drawable.queue_music, palette = palette) { open(WatchMenu.QUEUE) }
@@ -585,6 +589,39 @@ internal fun WatchOptions(
                         close()
                     }
                 }
+            WatchMenu.ENHANCE -> {
+                if (enhanceNotice.isNotBlank())
+                    Text(
+                        enhanceNotice,
+                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        color = Color.White.copy(alpha = 0.7f),
+                        fontSize = 13.sp,
+                    )
+                EnhancePreset.entries.forEach { preset ->
+                    Column {
+                        Option(
+                            label = preset.label,
+                            selected = enhancePreset == preset,
+                            icon = R.drawable.ic_settings_streaming_quality,
+                            palette = palette,
+                        ) { setEnhancePreset(preset) }
+                        if (preset != EnhancePreset.OFF)
+                            Text(
+                                preset.summary,
+                                Modifier.padding(horizontal = 48.dp),
+                                color = Color.White.copy(alpha = 0.55f),
+                                fontSize = 12.sp,
+                            )
+                    }
+                }
+                Text(
+                    "Two GPU passes: contrast-adaptive sharpening, then filmic tone mapping. " +
+                        "Detail is enhanced, never invented, so this is not an AI upscaler.",
+                    Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    color = Color.White.copy(alpha = 0.5f),
+                    fontSize = 12.sp,
+                )
+            }
             WatchMenu.SLEEP -> {
                 if (sleepUntil > 0)
                     Text(

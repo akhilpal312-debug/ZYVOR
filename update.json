@@ -1,6 +1,6 @@
 {
-  "versionCode": 13,
-  "versionName": "1.0.12",
-  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.12.apk",
-  "notes": "Real search crash fix: the search screen nested a second scrolling list inside its own list, which Android Compose cannot measure and throws on, so any search closed the app. The results list is now measured with the real screen height, so search results open and scroll normally. Update from inside the app or from the v1.0.12 release page."
+  "versionCode": 14,
+  "versionName": "1.0.13",
+  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.13.apk",
+  "notes": "Video Enhance is now a real two-pass GPU pipeline: contrast-adaptive sharpening (edge detail with halo clamping) followed by filmic tone mapping (shadow lift, S-curve, highlight roll-off). Pick Off / Balanced / Cinematic / Strong from Player settings, switch it live during playback, and it pauses itself in Battery Saver, at low battery or when the phone runs hot. On Android 12 and older the previous light colour lift is used instead. This is detail enhancement, not AI upscaling. Search crash fix from 1.0.12 is included."
 }

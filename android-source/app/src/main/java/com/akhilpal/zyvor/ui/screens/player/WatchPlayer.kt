@@ -39,6 +39,9 @@ import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.ui.AspectRatioFrameLayout
 import com.akhilpal.zyvor.*
+import com.akhilpal.zyvor.backend.player.EnhanceAvailability
+import com.akhilpal.zyvor.backend.player.EnhancePreset
+import com.akhilpal.zyvor.backend.player.VideoEnhance
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
@@ -188,7 +191,29 @@ internal fun WatchScreen(
     var audioOnly by remember { mutableStateOf(false) }
     var repeat by remember { mutableStateOf(false) }
     var autoplay by remember { mutableStateOf(prefs.getBoolean("autoNext", true)) }
-    var enhance by remember { mutableStateOf(prefs.getBoolean("videoEnhance", false)) }
+    // Preset-based enhancement. The legacy boolean is migrated to Balanced so existing users keep
+    // the setting they already had.
+    var enhancePreset by remember {
+        mutableStateOf(
+            prefs.getString("videoEnhancePreset", null)?.let(EnhancePreset::fromKey)
+                ?: if (prefs.getBoolean("videoEnhance", false)) EnhancePreset.BALANCED
+                else EnhancePreset.OFF,
+        )
+    }
+    var enhanceAvailability by remember {
+        mutableStateOf(EnhanceAvailability(VideoEnhance.supported, false, ""))
+    }
+    LaunchedEffect(enhancePreset) {
+        while (true) {
+            enhanceAvailability =
+                VideoEnhance.availability(
+                    activity,
+                    enabled = enhancePreset != EnhancePreset.OFF,
+                    preset = enhancePreset,
+                )
+            delay(20_000)
+        }
+    }
     var sleepUntil by remember { mutableLongStateOf(0L) }
     var menu by remember(source.resumeKey) { mutableStateOf<WatchMenu?>(null) }
     var showCastSheet by remember(source.resumeKey) { mutableStateOf(false) }
@@ -521,14 +546,15 @@ internal fun WatchScreen(
                             }
                         }
                     if (media != null && media.url.isNotBlank())
-                        key(source.resumeKey, media.url, media.headers, attempt, enhance) {
+                        key(source.resumeKey, media.url, media.headers, attempt) {
                             NativeStreamPlayer(
                                 url = media.url,
                                 headers = media.headers,
                                 subtitles = media.subtitles,
                                 streamType = media.type,
                                 playbackSpeed = if (boost) 2f else speed,
-                                videoEnhance = enhance,
+                                enhancePreset = enhancePreset,
+                                enhanceActive = enhanceAvailability.active,
                                 resizeMode = resize,
                                 subtitleFontSizeSp = prefs.getFloat("captionSize", 16f),
                                 subtitleOpacity = prefs.getFloat("captionOpacity", 1f),
@@ -708,13 +734,21 @@ internal fun WatchScreen(
             },
             toggleMute = { muted = !muted },
             toggleAudioOnly = { audioOnly = !audioOnly },
-            videoEnhance = enhance,
-            toggleVideoEnhance = {
-                val turningOn = !enhance
-                // Turning it on rebuilds the player, so keep the current position.
-                if (turningOn) engine?.currentPosition?.takeIf { it > 0 }?.let { pendingSeek = it }
-                enhance = turningOn
-                prefs.edit().putBoolean("videoEnhance", enhance).apply()
+            enhancePreset = enhancePreset,
+            enhanceNotice =
+                when {
+                    enhancePreset == EnhancePreset.OFF -> ""
+                    !enhanceAvailability.supported ->
+                        "This device needs Android 13 or newer for GPU enhancement."
+                    !enhanceAvailability.allowedNow -> enhanceAvailability.reason
+                    else -> "Two-pass GPU processing is active."
+                },
+            setEnhancePreset = { next ->
+                enhancePreset = next
+                prefs.edit()
+                    .putString("videoEnhancePreset", next.key)
+                    .putBoolean("videoEnhance", next != EnhancePreset.OFF)
+                    .apply()
             },
             toggleRepeat = { repeat = !repeat },
             toggleAutoplay = {
