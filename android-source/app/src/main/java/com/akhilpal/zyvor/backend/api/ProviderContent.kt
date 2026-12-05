@@ -14,7 +14,8 @@ internal data class ProviderContentRef(
 }
 
 internal class ProviderWatchlistStore(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("provider-watchlist", Context.MODE_PRIVATE)
+    // Watchlist is isolated per viewer profile.
+    private val prefs = ZyvorProfiles.prefs(context, "provider-watchlist")
 
     fun all(): List<ProviderContentRef> = runCatching {
         val items = JSONArray(prefs.getString(KEY_ITEMS, "[]"))

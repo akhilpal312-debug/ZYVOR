@@ -378,6 +378,22 @@ internal fun ZyvorIcon(
                     line(2.5f, 9.5f, 21.5f, 9.5f)
                     line(2.5f, 14.5f, 21.5f, 14.5f)
                 }
+                // Anime: a play frame with sparkles, drawn to match the other line glyphs.
+                "anime" -> {
+                    drawRoundRect(
+                        color,
+                        topLeft = androidx.compose.ui.geometry.Offset(2.5f, 4.5f),
+                        size = androidx.compose.ui.geometry.Size(16f, 15f),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(3f),
+                        style = stroke,
+                    )
+                    val play = Path().apply { moveTo(8f, 8.5f); lineTo(14f, 12f); lineTo(8f, 15.5f); close() }
+                    drawPath(play, color)
+                    line(20f, 5f, 20f, 8f)
+                    line(18.5f, 6.5f, 21.5f, 6.5f)
+                    line(21f, 15f, 21f, 18f)
+                    line(19.5f, 16.5f, 22.5f, 16.5f)
+                }
                 "tv" -> {
                     drawRoundRect(
                         color,

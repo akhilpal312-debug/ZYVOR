@@ -1,0 +1,986 @@
+{
+ "version": 1,
+ "generatedBy": "DiceBear HTTP API 9.x (PNG, 256px)",
+ "styles": [
+  {
+   "id": "notionists",
+   "name": "DiceBear \u00b7 Notionists",
+   "artist": "DiceBear (remix of Notionists by Zoish)",
+   "license": "CC0 1.0"
+  },
+  {
+   "id": "open-peeps",
+   "name": "Open Peeps",
+   "artist": "Pablo Stanley (remix by DiceBear)",
+   "license": "CC0 1.0"
+  },
+  {
+   "id": "lorelei",
+   "name": "Lorelei",
+   "artist": "Lisa Wischofsky (remix by DiceBear)",
+   "license": "CC0 1.0"
+  }
+ ],
+ "avatars": [
+  {
+   "id": "db-01",
+   "style": "notionists",
+   "file": "avatars/db-01.png",
+   "seed": "zara-yadav1",
+   "label": "Zara",
+   "background": "c0aede"
+  },
+  {
+   "id": "db-02",
+   "style": "notionists",
+   "file": "avatars/db-02.png",
+   "seed": "milo-pillai2",
+   "label": "Milo",
+   "background": "d1d4f9"
+  },
+  {
+   "id": "db-03",
+   "style": "notionists",
+   "file": "avatars/db-03.png",
+   "seed": "aria-roy3",
+   "label": "Aria",
+   "background": "ffdfbf"
+  },
+  {
+   "id": "db-04",
+   "style": "notionists",
+   "file": "avatars/db-04.png",
+   "seed": "kai-nair4",
+   "label": "Kai",
+   "background": "ffd5dc"
+  },
+  {
+   "id": "db-05",
+   "style": "notionists",
+   "file": "avatars/db-05.png",
+   "seed": "noor-menon5",
+   "label": "Noor",
+   "background": "e8d7c3"
+  },
+  {
+   "id": "db-06",
+   "style": "notionists",
+   "file": "avatars/db-06.png",
+   "seed": "ishaan-vale6",
+   "label": "Ishaan",
+   "background": "d7f0dd"
+  },
+  {
+   "id": "db-07",
+   "style": "notionists",
+   "file": "avatars/db-07.png",
+   "seed": "lena-iyer7",
+   "label": "Lena",
+   "background": "f6e2b3"
+  },
+  {
+   "id": "db-08",
+   "style": "notionists",
+   "file": "avatars/db-08.png",
+   "seed": "theo-gupta8",
+   "label": "Theo",
+   "background": "f2c4ce"
+  },
+  {
+   "id": "db-09",
+   "style": "notionists",
+   "file": "avatars/db-09.png",
+   "seed": "mira-khan9",
+   "label": "Mira",
+   "background": "cfd7e3"
+  },
+  {
+   "id": "db-10",
+   "style": "notionists",
+   "file": "avatars/db-10.png",
+   "seed": "rohan-shah10",
+   "label": "Rohan",
+   "background": "b6e3f4"
+  },
+  {
+   "id": "db-11",
+   "style": "notionists",
+   "file": "avatars/db-11.png",
+   "seed": "yuki-sethi11",
+   "label": "Yuki",
+   "background": "c0aede"
+  },
+  {
+   "id": "db-12",
+   "style": "notionists",
+   "file": "avatars/db-12.png",
+   "seed": "august-rao12",
+   "label": "August",
+   "background": "d1d4f9"
+  },
+  {
+   "id": "db-13",
+   "style": "notionists",
+   "file": "avatars/db-13.png",
+   "seed": "ines-mehta13",
+   "label": "Ines",
+   "background": "ffdfbf"
+  },
+  {
+   "id": "db-14",
+   "style": "notionists",
+   "file": "avatars/db-14.png",
+   "seed": "dev-bhatia14",
+   "label": "Dev",
+   "background": "ffd5dc"
+  },
+  {
+   "id": "db-15",
+   "style": "notionists",
+   "file": "avatars/db-15.png",
+   "seed": "saanvi-bose15",
+   "label": "Saanvi",
+   "background": "e8d7c3"
+  },
+  {
+   "id": "db-16",
+   "style": "notionists",
+   "file": "avatars/db-16.png",
+   "seed": "elio-kapoor16",
+   "label": "Elio",
+   "background": "d7f0dd"
+  },
+  {
+   "id": "db-17",
+   "style": "notionists",
+   "file": "avatars/db-17.png",
+   "seed": "nadia-joshi17",
+   "label": "Nadia",
+   "background": "f6e2b3"
+  },
+  {
+   "id": "db-18",
+   "style": "notionists",
+   "file": "avatars/db-18.png",
+   "seed": "omar-das18",
+   "label": "Omar",
+   "background": "f2c4ce"
+  },
+  {
+   "id": "db-19",
+   "style": "notionists",
+   "file": "avatars/db-19.png",
+   "seed": "freya-chowdhury19",
+   "label": "Freya",
+   "background": "cfd7e3"
+  },
+  {
+   "id": "db-20",
+   "style": "notionists",
+   "file": "avatars/db-20.png",
+   "seed": "jai-sen20",
+   "label": "Jai",
+   "background": "b6e3f4"
+  },
+  {
+   "id": "db-21",
+   "style": "notionists",
+   "file": "avatars/db-21.png",
+   "seed": "tara-yadav21",
+   "label": "Tara",
+   "background": "c0aede"
+  },
+  {
+   "id": "db-22",
+   "style": "notionists",
+   "file": "avatars/db-22.png",
+   "seed": "lucas-pillai22",
+   "label": "Lucas",
+   "background": "d1d4f9"
+  },
+  {
+   "id": "db-23",
+   "style": "notionists",
+   "file": "avatars/db-23.png",
+   "seed": "amara-roy23",
+   "label": "Amara",
+   "background": "ffdfbf"
+  },
+  {
+   "id": "db-24",
+   "style": "notionists",
+   "file": "avatars/db-24.png",
+   "seed": "rey-nair24",
+   "label": "Rey",
+   "background": "ffd5dc"
+  },
+  {
+   "id": "db-25",
+   "style": "notionists",
+   "file": "avatars/db-25.png",
+   "seed": "sara-menon25",
+   "label": "Sara",
+   "background": "e8d7c3"
+  },
+  {
+   "id": "db-26",
+   "style": "notionists",
+   "file": "avatars/db-26.png",
+   "seed": "fabian-vale26",
+   "label": "Fabian",
+   "background": "d7f0dd"
+  },
+  {
+   "id": "db-27",
+   "style": "notionists",
+   "file": "avatars/db-27.png",
+   "seed": "keira-iyer27",
+   "label": "Keira",
+   "background": "f6e2b3"
+  },
+  {
+   "id": "db-28",
+   "style": "notionists",
+   "file": "avatars/db-28.png",
+   "seed": "arjun-gupta28",
+   "label": "Arjun",
+   "background": "f2c4ce"
+  },
+  {
+   "id": "db-29",
+   "style": "notionists",
+   "file": "avatars/db-29.png",
+   "seed": "nina-khan29",
+   "label": "Nina",
+   "background": "cfd7e3"
+  },
+  {
+   "id": "db-30",
+   "style": "notionists",
+   "file": "avatars/db-30.png",
+   "seed": "dario-shah30",
+   "label": "Dario",
+   "background": "b6e3f4"
+  },
+  {
+   "id": "db-31",
+   "style": "notionists",
+   "file": "avatars/db-31.png",
+   "seed": "leila-sethi31",
+   "label": "Leila",
+   "background": "c0aede"
+  },
+  {
+   "id": "db-32",
+   "style": "notionists",
+   "file": "avatars/db-32.png",
+   "seed": "emil-rao32",
+   "label": "Emil",
+   "background": "d1d4f9"
+  },
+  {
+   "id": "db-33",
+   "style": "notionists",
+   "file": "avatars/db-33.png",
+   "seed": "aisha-mehta33",
+   "label": "Aisha",
+   "background": "ffdfbf"
+  },
+  {
+   "id": "db-34",
+   "style": "notionists",
+   "file": "avatars/db-34.png",
+   "seed": "bruno-bhatia34",
+   "label": "Bruno",
+   "background": "ffd5dc"
+  },
+  {
+   "id": "db-35",
+   "style": "notionists",
+   "file": "avatars/db-35.png",
+   "seed": "hana-bose35",
+   "label": "Hana",
+   "background": "e8d7c3"
+  },
+  {
+   "id": "db-36",
+   "style": "notionists",
+   "file": "avatars/db-36.png",
+   "seed": "matteo-kapoor36",
+   "label": "Matteo",
+   "background": "d7f0dd"
+  },
+  {
+   "id": "db-37",
+   "style": "notionists",
+   "file": "avatars/db-37.png",
+   "seed": "sofia-joshi37",
+   "label": "Sofia",
+   "background": "f6e2b3"
+  },
+  {
+   "id": "db-38",
+   "style": "notionists",
+   "file": "avatars/db-38.png",
+   "seed": "kabir-das38",
+   "label": "Kabir",
+   "background": "f2c4ce"
+  },
+  {
+   "id": "db-39",
+   "style": "notionists",
+   "file": "avatars/db-39.png",
+   "seed": "zara-chowdhury39",
+   "label": "Zara",
+   "background": "cfd7e3"
+  },
+  {
+   "id": "db-40",
+   "style": "notionists",
+   "file": "avatars/db-40.png",
+   "seed": "milo-sen40",
+   "label": "Milo",
+   "background": "b6e3f4"
+  },
+  {
+   "id": "op-01",
+   "style": "open-peeps",
+   "file": "avatars/op-01.png",
+   "seed": "zara-nair1",
+   "label": "Zara",
+   "background": "d1d4f9"
+  },
+  {
+   "id": "op-02",
+   "style": "open-peeps",
+   "file": "avatars/op-02.png",
+   "seed": "milo-menon2",
+   "label": "Milo",
+   "background": "ffdfbf"
+  },
+  {
+   "id": "op-03",
+   "style": "open-peeps",
+   "file": "avatars/op-03.png",
+   "seed": "aria-vale3",
+   "label": "Aria",
+   "background": "ffd5dc"
+  },
+  {
+   "id": "op-04",
+   "style": "open-peeps",
+   "file": "avatars/op-04.png",
+   "seed": "kai-iyer4",
+   "label": "Kai",
+   "background": "e8d7c3"
+  },
+  {
+   "id": "op-05",
+   "style": "open-peeps",
+   "file": "avatars/op-05.png",
+   "seed": "noor-gupta5",
+   "label": "Noor",
+   "background": "d7f0dd"
+  },
+  {
+   "id": "op-06",
+   "style": "open-peeps",
+   "file": "avatars/op-06.png",
+   "seed": "ishaan-khan6",
+   "label": "Ishaan",
+   "background": "f6e2b3"
+  },
+  {
+   "id": "op-07",
+   "style": "open-peeps",
+   "file": "avatars/op-07.png",
+   "seed": "lena-shah7",
+   "label": "Lena",
+   "background": "f2c4ce"
+  },
+  {
+   "id": "op-08",
+   "style": "open-peeps",
+   "file": "avatars/op-08.png",
+   "seed": "theo-sethi8",
+   "label": "Theo",
+   "background": "cfd7e3"
+  },
+  {
+   "id": "op-09",
+   "style": "open-peeps",
+   "file": "avatars/op-09.png",
+   "seed": "mira-rao9",
+   "label": "Mira",
+   "background": "b6e3f4"
+  },
+  {
+   "id": "op-10",
+   "style": "open-peeps",
+   "file": "avatars/op-10.png",
+   "seed": "rohan-mehta10",
+   "label": "Rohan",
+   "background": "c0aede"
+  },
+  {
+   "id": "op-11",
+   "style": "open-peeps",
+   "file": "avatars/op-11.png",
+   "seed": "yuki-bhatia11",
+   "label": "Yuki",
+   "background": "d1d4f9"
+  },
+  {
+   "id": "op-12",
+   "style": "open-peeps",
+   "file": "avatars/op-12.png",
+   "seed": "august-bose12",
+   "label": "August",
+   "background": "ffdfbf"
+  },
+  {
+   "id": "op-13",
+   "style": "open-peeps",
+   "file": "avatars/op-13.png",
+   "seed": "ines-kapoor13",
+   "label": "Ines",
+   "background": "ffd5dc"
+  },
+  {
+   "id": "op-14",
+   "style": "open-peeps",
+   "file": "avatars/op-14.png",
+   "seed": "dev-joshi14",
+   "label": "Dev",
+   "background": "e8d7c3"
+  },
+  {
+   "id": "op-15",
+   "style": "open-peeps",
+   "file": "avatars/op-15.png",
+   "seed": "saanvi-das15",
+   "label": "Saanvi",
+   "background": "d7f0dd"
+  },
+  {
+   "id": "op-16",
+   "style": "open-peeps",
+   "file": "avatars/op-16.png",
+   "seed": "elio-chowdhury16",
+   "label": "Elio",
+   "background": "f6e2b3"
+  },
+  {
+   "id": "op-17",
+   "style": "open-peeps",
+   "file": "avatars/op-17.png",
+   "seed": "nadia-sen17",
+   "label": "Nadia",
+   "background": "f2c4ce"
+  },
+  {
+   "id": "op-18",
+   "style": "open-peeps",
+   "file": "avatars/op-18.png",
+   "seed": "omar-yadav18",
+   "label": "Omar",
+   "background": "cfd7e3"
+  },
+  {
+   "id": "op-19",
+   "style": "open-peeps",
+   "file": "avatars/op-19.png",
+   "seed": "freya-pillai19",
+   "label": "Freya",
+   "background": "b6e3f4"
+  },
+  {
+   "id": "op-20",
+   "style": "open-peeps",
+   "file": "avatars/op-20.png",
+   "seed": "jai-roy20",
+   "label": "Jai",
+   "background": "c0aede"
+  },
+  {
+   "id": "op-21",
+   "style": "open-peeps",
+   "file": "avatars/op-21.png",
+   "seed": "tara-nair21",
+   "label": "Tara",
+   "background": "d1d4f9"
+  },
+  {
+   "id": "op-22",
+   "style": "open-peeps",
+   "file": "avatars/op-22.png",
+   "seed": "lucas-menon22",
+   "label": "Lucas",
+   "background": "ffdfbf"
+  },
+  {
+   "id": "op-23",
+   "style": "open-peeps",
+   "file": "avatars/op-23.png",
+   "seed": "amara-vale23",
+   "label": "Amara",
+   "background": "ffd5dc"
+  },
+  {
+   "id": "op-24",
+   "style": "open-peeps",
+   "file": "avatars/op-24.png",
+   "seed": "rey-iyer24",
+   "label": "Rey",
+   "background": "e8d7c3"
+  },
+  {
+   "id": "op-25",
+   "style": "open-peeps",
+   "file": "avatars/op-25.png",
+   "seed": "sara-gupta25",
+   "label": "Sara",
+   "background": "d7f0dd"
+  },
+  {
+   "id": "op-26",
+   "style": "open-peeps",
+   "file": "avatars/op-26.png",
+   "seed": "fabian-khan26",
+   "label": "Fabian",
+   "background": "f6e2b3"
+  },
+  {
+   "id": "op-27",
+   "style": "open-peeps",
+   "file": "avatars/op-27.png",
+   "seed": "keira-shah27",
+   "label": "Keira",
+   "background": "f2c4ce"
+  },
+  {
+   "id": "op-28",
+   "style": "open-peeps",
+   "file": "avatars/op-28.png",
+   "seed": "arjun-sethi28",
+   "label": "Arjun",
+   "background": "cfd7e3"
+  },
+  {
+   "id": "op-29",
+   "style": "open-peeps",
+   "file": "avatars/op-29.png",
+   "seed": "nina-rao29",
+   "label": "Nina",
+   "background": "b6e3f4"
+  },
+  {
+   "id": "op-30",
+   "style": "open-peeps",
+   "file": "avatars/op-30.png",
+   "seed": "dario-mehta30",
+   "label": "Dario",
+   "background": "c0aede"
+  },
+  {
+   "id": "op-31",
+   "style": "open-peeps",
+   "file": "avatars/op-31.png",
+   "seed": "leila-bhatia31",
+   "label": "Leila",
+   "background": "d1d4f9"
+  },
+  {
+   "id": "op-32",
+   "style": "open-peeps",
+   "file": "avatars/op-32.png",
+   "seed": "emil-bose32",
+   "label": "Emil",
+   "background": "ffdfbf"
+  },
+  {
+   "id": "op-33",
+   "style": "open-peeps",
+   "file": "avatars/op-33.png",
+   "seed": "aisha-kapoor33",
+   "label": "Aisha",
+   "background": "ffd5dc"
+  },
+  {
+   "id": "op-34",
+   "style": "open-peeps",
+   "file": "avatars/op-34.png",
+   "seed": "bruno-joshi34",
+   "label": "Bruno",
+   "background": "e8d7c3"
+  },
+  {
+   "id": "op-35",
+   "style": "open-peeps",
+   "file": "avatars/op-35.png",
+   "seed": "hana-das35",
+   "label": "Hana",
+   "background": "d7f0dd"
+  },
+  {
+   "id": "op-36",
+   "style": "open-peeps",
+   "file": "avatars/op-36.png",
+   "seed": "matteo-chowdhury36",
+   "label": "Matteo",
+   "background": "f6e2b3"
+  },
+  {
+   "id": "op-37",
+   "style": "open-peeps",
+   "file": "avatars/op-37.png",
+   "seed": "sofia-sen37",
+   "label": "Sofia",
+   "background": "f2c4ce"
+  },
+  {
+   "id": "op-38",
+   "style": "open-peeps",
+   "file": "avatars/op-38.png",
+   "seed": "kabir-yadav38",
+   "label": "Kabir",
+   "background": "cfd7e3"
+  },
+  {
+   "id": "op-39",
+   "style": "open-peeps",
+   "file": "avatars/op-39.png",
+   "seed": "zara-pillai39",
+   "label": "Zara",
+   "background": "b6e3f4"
+  },
+  {
+   "id": "op-40",
+   "style": "open-peeps",
+   "file": "avatars/op-40.png",
+   "seed": "milo-roy40",
+   "label": "Milo",
+   "background": "c0aede"
+  },
+  {
+   "id": "lr-01",
+   "style": "lorelei",
+   "file": "avatars/lr-01.png",
+   "seed": "zara-iyer1",
+   "label": "Zara",
+   "background": "ffdfbf"
+  },
+  {
+   "id": "lr-02",
+   "style": "lorelei",
+   "file": "avatars/lr-02.png",
+   "seed": "milo-gupta2",
+   "label": "Milo",
+   "background": "ffd5dc"
+  },
+  {
+   "id": "lr-03",
+   "style": "lorelei",
+   "file": "avatars/lr-03.png",
+   "seed": "aria-khan3",
+   "label": "Aria",
+   "background": "e8d7c3"
+  },
+  {
+   "id": "lr-04",
+   "style": "lorelei",
+   "file": "avatars/lr-04.png",
+   "seed": "kai-shah4",
+   "label": "Kai",
+   "background": "d7f0dd"
+  },
+  {
+   "id": "lr-05",
+   "style": "lorelei",
+   "file": "avatars/lr-05.png",
+   "seed": "noor-sethi5",
+   "label": "Noor",
+   "background": "f6e2b3"
+  },
+  {
+   "id": "lr-06",
+   "style": "lorelei",
+   "file": "avatars/lr-06.png",
+   "seed": "ishaan-rao6",
+   "label": "Ishaan",
+   "background": "f2c4ce"
+  },
+  {
+   "id": "lr-07",
+   "style": "lorelei",
+   "file": "avatars/lr-07.png",
+   "seed": "lena-mehta7",
+   "label": "Lena",
+   "background": "cfd7e3"
+  },
+  {
+   "id": "lr-08",
+   "style": "lorelei",
+   "file": "avatars/lr-08.png",
+   "seed": "theo-bhatia8",
+   "label": "Theo",
+   "background": "b6e3f4"
+  },
+  {
+   "id": "lr-09",
+   "style": "lorelei",
+   "file": "avatars/lr-09.png",
+   "seed": "mira-bose9",
+   "label": "Mira",
+   "background": "c0aede"
+  },
+  {
+   "id": "lr-10",
+   "style": "lorelei",
+   "file": "avatars/lr-10.png",
+   "seed": "rohan-kapoor10",
+   "label": "Rohan",
+   "background": "d1d4f9"
+  },
+  {
+   "id": "lr-11",
+   "style": "lorelei",
+   "file": "avatars/lr-11.png",
+   "seed": "yuki-joshi11",
+   "label": "Yuki",
+   "background": "ffdfbf"
+  },
+  {
+   "id": "lr-12",
+   "style": "lorelei",
+   "file": "avatars/lr-12.png",
+   "seed": "august-das12",
+   "label": "August",
+   "background": "ffd5dc"
+  },
+  {
+   "id": "lr-13",
+   "style": "lorelei",
+   "file": "avatars/lr-13.png",
+   "seed": "ines-chowdhury13",
+   "label": "Ines",
+   "background": "e8d7c3"
+  },
+  {
+   "id": "lr-14",
+   "style": "lorelei",
+   "file": "avatars/lr-14.png",
+   "seed": "dev-sen14",
+   "label": "Dev",
+   "background": "d7f0dd"
+  },
+  {
+   "id": "lr-15",
+   "style": "lorelei",
+   "file": "avatars/lr-15.png",
+   "seed": "saanvi-yadav15",
+   "label": "Saanvi",
+   "background": "f6e2b3"
+  },
+  {
+   "id": "lr-16",
+   "style": "lorelei",
+   "file": "avatars/lr-16.png",
+   "seed": "elio-pillai16",
+   "label": "Elio",
+   "background": "f2c4ce"
+  },
+  {
+   "id": "lr-17",
+   "style": "lorelei",
+   "file": "avatars/lr-17.png",
+   "seed": "nadia-roy17",
+   "label": "Nadia",
+   "background": "cfd7e3"
+  },
+  {
+   "id": "lr-18",
+   "style": "lorelei",
+   "file": "avatars/lr-18.png",
+   "seed": "omar-nair18",
+   "label": "Omar",
+   "background": "b6e3f4"
+  },
+  {
+   "id": "lr-19",
+   "style": "lorelei",
+   "file": "avatars/lr-19.png",
+   "seed": "freya-menon19",
+   "label": "Freya",
+   "background": "c0aede"
+  },
+  {
+   "id": "lr-20",
+   "style": "lorelei",
+   "file": "avatars/lr-20.png",
+   "seed": "jai-vale20",
+   "label": "Jai",
+   "background": "d1d4f9"
+  },
+  {
+   "id": "lr-21",
+   "style": "lorelei",
+   "file": "avatars/lr-21.png",
+   "seed": "tara-iyer21",
+   "label": "Tara",
+   "background": "ffdfbf"
+  },
+  {
+   "id": "lr-22",
+   "style": "lorelei",
+   "file": "avatars/lr-22.png",
+   "seed": "lucas-gupta22",
+   "label": "Lucas",
+   "background": "ffd5dc"
+  },
+  {
+   "id": "lr-23",
+   "style": "lorelei",
+   "file": "avatars/lr-23.png",
+   "seed": "amara-khan23",
+   "label": "Amara",
+   "background": "e8d7c3"
+  },
+  {
+   "id": "lr-24",
+   "style": "lorelei",
+   "file": "avatars/lr-24.png",
+   "seed": "rey-shah24",
+   "label": "Rey",
+   "background": "d7f0dd"
+  },
+  {
+   "id": "lr-25",
+   "style": "lorelei",
+   "file": "avatars/lr-25.png",
+   "seed": "sara-sethi25",
+   "label": "Sara",
+   "background": "f6e2b3"
+  },
+  {
+   "id": "lr-26",
+   "style": "lorelei",
+   "file": "avatars/lr-26.png",
+   "seed": "fabian-rao26",
+   "label": "Fabian",
+   "background": "f2c4ce"
+  },
+  {
+   "id": "lr-27",
+   "style": "lorelei",
+   "file": "avatars/lr-27.png",
+   "seed": "keira-mehta27",
+   "label": "Keira",
+   "background": "cfd7e3"
+  },
+  {
+   "id": "lr-28",
+   "style": "lorelei",
+   "file": "avatars/lr-28.png",
+   "seed": "arjun-bhatia28",
+   "label": "Arjun",
+   "background": "b6e3f4"
+  },
+  {
+   "id": "lr-29",
+   "style": "lorelei",
+   "file": "avatars/lr-29.png",
+   "seed": "nina-bose29",
+   "label": "Nina",
+   "background": "c0aede"
+  },
+  {
+   "id": "lr-30",
+   "style": "lorelei",
+   "file": "avatars/lr-30.png",
+   "seed": "dario-kapoor30",
+   "label": "Dario",
+   "background": "d1d4f9"
+  },
+  {
+   "id": "lr-31",
+   "style": "lorelei",
+   "file": "avatars/lr-31.png",
+   "seed": "leila-joshi31",
+   "label": "Leila",
+   "background": "ffdfbf"
+  },
+  {
+   "id": "lr-32",
+   "style": "lorelei",
+   "file": "avatars/lr-32.png",
+   "seed": "emil-das32",
+   "label": "Emil",
+   "background": "ffd5dc"
+  },
+  {
+   "id": "lr-33",
+   "style": "lorelei",
+   "file": "avatars/lr-33.png",
+   "seed": "aisha-chowdhury33",
+   "label": "Aisha",
+   "background": "e8d7c3"
+  },
+  {
+   "id": "lr-34",
+   "style": "lorelei",
+   "file": "avatars/lr-34.png",
+   "seed": "bruno-sen34",
+   "label": "Bruno",
+   "background": "d7f0dd"
+  },
+  {
+   "id": "lr-35",
+   "style": "lorelei",
+   "file": "avatars/lr-35.png",
+   "seed": "hana-yadav35",
+   "label": "Hana",
+   "background": "f6e2b3"
+  },
+  {
+   "id": "lr-36",
+   "style": "lorelei",
+   "file": "avatars/lr-36.png",
+   "seed": "matteo-pillai36",
+   "label": "Matteo",
+   "background": "f2c4ce"
+  },
+  {
+   "id": "lr-37",
+   "style": "lorelei",
+   "file": "avatars/lr-37.png",
+   "seed": "sofia-roy37",
+   "label": "Sofia",
+   "background": "cfd7e3"
+  },
+  {
+   "id": "lr-38",
+   "style": "lorelei",
+   "file": "avatars/lr-38.png",
+   "seed": "kabir-nair38",
+   "label": "Kabir",
+   "background": "b6e3f4"
+  },
+  {
+   "id": "lr-39",
+   "style": "lorelei",
+   "file": "avatars/lr-39.png",
+   "seed": "zara-menon39",
+   "label": "Zara",
+   "background": "c0aede"
+  },
+  {
+   "id": "lr-40",
+   "style": "lorelei",
+   "file": "avatars/lr-40.png",
+   "seed": "milo-vale40",
+   "label": "Milo",
+   "background": "d1d4f9"
+  }
+ ]
+}

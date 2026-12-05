@@ -136,7 +136,7 @@ private fun FloatingPillNavigationBar(
         wash.copy(alpha = if (backdrop != null) (if (lightMode) 0.80f else 0.46f) else (if (lightMode) 0.94f else 0.90f))
     }
     val destinations = remember(hideDownloads) {
-        listOf("Home", "Movies", "Search", "Downloads", "More")
+        listOf("Home", "Anime", "Search", "Downloads", "More")
             .filterNot { hideDownloads && it == "Downloads" }
     }
     val activeIndex = destinations.indexOf(selected).coerceAtLeast(0)
@@ -320,7 +320,7 @@ private fun FloatingPillNavigationBar(
 
 private fun navGlyph(destination: String): String = when (destination) {
     "Home" -> "home"
-    "Movies" -> "film"
+    "Anime" -> "anime"
     "Search" -> "search"
     "Downloads" -> "download"
     else -> "menu"
@@ -339,11 +339,11 @@ private fun ClassicNavigationBar(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            listOf("Home", "Movies", "Search", "Downloads", "More").filterNot { hideDownloads && it == "Downloads" }.forEach { destination ->
+            listOf("Home", "Anime", "Search", "Downloads", "More").filterNot { hideDownloads && it == "Downloads" }.forEach { destination ->
                 val active = selected == destination
                 val glyph = when (destination) {
                     "Home" -> "home"
-                    "Movies" -> "film"
+                    "Anime" -> "anime"
                     "Search" -> "search"
                     "Downloads" -> "download"
                     else -> "menu"
@@ -389,6 +389,8 @@ internal fun ProviderDrawerPanel(
     palette: SynopsisPalette? = null,
     onClose: () -> Unit,
     onSelectProvider: (ProviderExtension) -> Unit,
+    allSelected: Boolean = false,
+    onSelectAll: () -> Unit = {},
     onToggleTheme: () -> Unit = {},
     onOpenCast: () -> Unit = {},
     onSelectDownloads: () -> Unit,
@@ -522,6 +524,49 @@ internal fun ProviderDrawerPanel(
                     androidx.compose.foundation.lazy.LazyColumn(
                         Modifier.springEdge().weight(1f).padding(horizontal = 8.dp),
                     ) {
+                        item(key = "all-sources") {
+                            Row(
+                                Modifier.fillMaxWidth().padding(vertical = 3.dp)
+                                    .clip(ZyvorCardShape)
+                                    .then(
+                                        if (allSelected) {
+                                            if (dynamicHomeScreen) {
+                                                Modifier
+                                                    .background(
+                                                        Brush.horizontalGradient(
+                                                            listOf(
+                                                                accent.copy(alpha = 0.22f),
+                                                                wash.copy(alpha = 0.15f),
+                                                                accent.copy(alpha = 0.22f),
+                                                            )
+                                                        )
+                                                    )
+                                                    .border(0.5.dp, accent.copy(alpha = 0.35f), ZyvorCardShape)
+                                            } else {
+                                                Modifier.background(ZyvorOnSurface.copy(alpha = if (amoled) .10f else .08f))
+                                            }
+                                        } else Modifier
+                                    )
+                                    .pressAction(onClick = onSelectAll)
+                                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Image(
+                                    painter = painterResource(R.drawable.zyvor_icon),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(25.dp).clip(RoundedCornerShape(6.dp)),
+                                )
+                                Text(
+                                    "All sources",
+                                    Modifier.weight(1f).padding(start = 12.dp),
+                                    color = ZyvorOnSurface,
+                                    fontSize = 16.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (allSelected) ZyvorIcon("check", size = 18.dp, color = ZyvorOnSurface)
+                            }
+                        }
                         items(providers.size, key = { providers[it].value }) { index ->
                             val provider = providers[index]
                             val chosen = provider.value == selectedProvider

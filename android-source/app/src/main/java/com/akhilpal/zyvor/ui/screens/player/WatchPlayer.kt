@@ -171,7 +171,8 @@ internal fun WatchScreen(
     val activity = LocalActivity.current as ComponentActivity
     val window = activity.window
     val view = LocalView.current
-    val prefs = remember { activity.getSharedPreferences("player-preferences", 0) }
+    // Player preferences (including video enhancement) are stored per viewer profile.
+    val prefs = remember { ZyvorProfiles.prefs(activity, "player-preferences") }
     val progress = remember { PlaybackProgress(activity) }
     var fullscreen by remember { mutableStateOf(false) }
     var pip by remember {

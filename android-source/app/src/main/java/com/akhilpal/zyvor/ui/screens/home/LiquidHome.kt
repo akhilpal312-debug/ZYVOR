@@ -98,6 +98,10 @@ internal data class HomeShelf(
     val title: String,
     val filter: String,
     val posts: List<ProviderContentRef>,
+    /** Provider identity kept on the shelf so sources stay separate and labelled on Home. */
+    val providerLabel: String = "",
+    val providerIcon: String = "",
+    val providerKey: String = "",
 )
 
 private val LiquidBurgundy = Color(0xFF7A1030)
@@ -201,6 +205,8 @@ internal fun LiquidHomeScreen(
     onOpenMenu: () -> Unit,
     onOpenCast: () -> Unit,
     isCasting: Boolean,
+    profile: com.akhilpal.zyvor.ZyvorProfile? = null,
+    onOpenProfiles: () -> Unit = {},
 ) {
     val light = isZyvorLightMode
     val skin = liquidSkin(light)
@@ -286,6 +292,8 @@ internal fun LiquidHomeScreen(
                 onNotifications = onOpenNotifications,
                 onCast = onOpenCast,
                 isCasting = isCasting,
+                profile = profile,
+                onOpenProfiles = onOpenProfiles,
             )
             LiquidCategoryRail(
                 skin = skin,
@@ -399,8 +407,12 @@ internal fun LiquidHomeScreen(
                         }
                     }
                 }
-                itemsIndexed(shelfRows, key = { index, shelf -> "shelf-${shelf.title}-${shelf.filter}-$index" }) { _, shelf ->
+                itemsIndexed(shelfRows, key = { index, shelf -> "shelf-${shelf.providerKey}-${shelf.title}-${shelf.filter}-$index" }) { index, shelf ->
                     Column(Modifier.padding(top = 4.dp)) {
+                        val previousProvider = shelfRows.getOrNull(index - 1)?.providerKey
+                        if (shelf.providerKey.isNotBlank() && shelf.providerKey != previousProvider) {
+                            LiquidProviderHeader(shelf = shelf, skin = skin)
+                        }
                         LiquidSectionHeader(
                             title = shelf.title,
                             skin = skin,
@@ -432,6 +444,8 @@ private fun LiquidHeader(
     onNotifications: () -> Unit,
     onCast: () -> Unit,
     isCasting: Boolean,
+    profile: com.akhilpal.zyvor.ZyvorProfile? = null,
+    onOpenProfiles: () -> Unit = {},
 ) {
     Row(
         Modifier
@@ -491,6 +505,69 @@ private fun LiquidHeader(
                 tint = skin.text,
             )
         }
+        Spacer(Modifier.width(10.dp))
+        Box(
+            Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .pressAction(onClick = onOpenProfiles),
+            contentAlignment = Alignment.Center,
+        ) {
+            ProfileAvatar(profile, 40.dp)
+        }
+    }
+}
+
+/** Provider identity band shown once above that provider's own rows. */
+@Composable
+private fun LiquidProviderHeader(shelf: HomeShelf, skin: LiquidSkin) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(26.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color.White.copy(alpha = .08f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (shelf.providerIcon.isNotBlank()) {
+                AsyncImage(
+                    model = shelf.providerIcon,
+                    contentDescription = null,
+                    modifier = Modifier.matchParentSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                Text(
+                    shelf.providerLabel.take(1).uppercase(),
+                    color = skin.text,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            Text(
+                shelf.providerLabel.uppercase(),
+                color = skin.text,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.6.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text("Source", color = skin.muted, fontSize = 9.5.sp, letterSpacing = .8.sp)
+        }
+        Box(
+            Modifier
+                .width(28.dp)
+                .height(1.dp)
+                .background(Color.White.copy(alpha = .18f)),
+        )
     }
 }
 

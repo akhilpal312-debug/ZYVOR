@@ -1,0 +1,38 @@
+ZYVOR bundled profile avatars
+=============================
+
+These 120 PNG avatars are generated with the DiceBear renderer (MIT licensed,
+https://github.com/dicebear/dicebear, https://www.dicebear.com) from three avatar
+styles. The PNG files are bundled inside the APK so the avatar gallery renders
+offline and never calls a network API.
+
+Style 1 — Notionists (40 avatars, files db-*.png)
+  Artist:  Zoish (https://bio.link/heyzoish)
+  Source:  https://www.dicebear.com/styles/notionists/
+  License: CC0 1.0 Universal (public domain dedication)
+           https://creativecommons.org/publicdomain/zero/1.0/
+
+Style 2 — Open Peeps (40 avatars, files op-*.png)
+  Artist:  Pablo Stanley (https://openpeeps.com)
+  Source:  https://www.dicebear.com/styles/open-peeps/
+  License: CC0 1.0 Universal (public domain dedication)
+           https://creativecommons.org/publicdomain/zero/1.0/
+
+Style 3 — Lorelei (40 avatars, files lr-*.png)
+  Artist:  Lisa Wischofsky (https://www.instagram.com/lischi_art/)
+  Source:  https://www.dicebear.com/styles/lorelei/
+  License: CC0 1.0 Universal (public domain dedication)
+           https://creativecommons.org/publicdomain/zero/1.0/
+
+CC0 places the artwork in the public domain, so no attribution is legally
+required; the artists are credited here and in the app's avatar gallery footer
+anyway. No copyrighted film characters or celebrity likenesses are included.
+
+DiceBear itself:
+  Copyright (c) DiceBear
+  MIT License — https://github.com/dicebear/dicebear/blob/9.x/LICENSE
+
+Regenerating: manifest.json maps each bundled file to the exact style, seed and
+background colour that produced it. Requests used the DiceBear HTTP API
+(api.dicebear.com/9.x/{style}/png?size=256) once at build time; the app does not
+depend on that API at runtime.

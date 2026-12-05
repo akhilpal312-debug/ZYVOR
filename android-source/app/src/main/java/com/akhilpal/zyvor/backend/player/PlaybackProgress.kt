@@ -43,7 +43,8 @@ internal data class ContinueWatchingState(val enabled: Boolean, val items: List<
 
 /** Persistent resume position for an episode or movie identity. */
 internal class PlaybackProgress(context: Context) {
-    private val preferences = context.applicationContext.getSharedPreferences("playback-progress", Context.MODE_PRIVATE)
+    // Scoped per viewer profile: each profile keeps its own continue-watching shelf.
+    private val preferences = ZyvorProfiles.prefs(context, "playback-progress")
     private val enabled get() = preferences.getBoolean(ENABLED_KEY, true)
 
     fun get(resumeKey: String): SavedPlaybackProgress? = synchronized(lock) {

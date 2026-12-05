@@ -26,6 +26,8 @@ import com.akhilpal.zyvor.BuildConfig
 import com.akhilpal.zyvor.Movie
 import com.akhilpal.zyvor.ContinueWatchingEntry
 import com.akhilpal.zyvor.PlaybackProgress
+import com.akhilpal.zyvor.ZyvorProfile
+import com.akhilpal.zyvor.ZyvorProfiles
 import com.akhilpal.zyvor.NativeProviderManager
 import com.akhilpal.zyvor.NativeProviderRepository
 import com.akhilpal.zyvor.ProviderRuntime
@@ -41,21 +43,27 @@ import kotlinx.coroutines.launch
 
 internal val accent = Color.White
 internal val ink = ZyvorBlack
-private enum class Tab { Home, Movies, Series, Downloads, More }
+private enum class Tab { Home, Anime, Series, Downloads, More }
 
 @Composable
 fun ZyvorApp() {
     val prefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("style", 0)
     val context = androidx.compose.ui.platform.LocalContext.current
+    // Profiles resolve the preference file used by every per-profile store, so they must be
+    // ready before those stores are constructed.
+    remember(context) { ZyvorProfiles.initialize(context) }
+    val profiles by ZyvorProfiles.profiles.collectAsState()
+    val activeProfileId by ZyvorProfiles.activeId.collectAsState()
+    val activeProfile = profiles.firstOrNull { it.id == activeProfileId } ?: profiles.firstOrNull()
     val providerRepository = remember(context) { NativeProviderRepository(context) }
     val providerRuntime = remember(context) { ProviderRuntime() }
     val providerManager = remember(context) { NativeProviderManager(context, providerRepository, providerRuntime) }
-    val playbackProgress = remember(context) { PlaybackProgress(context) }
+    val playbackProgress = remember(context, activeProfileId) { PlaybackProgress(context) }
     val watchHistory by remember(playbackProgress) { playbackProgress.observe() }
         .collectAsState(initial = remember(playbackProgress) { playbackProgress.snapshot() })
     var resumeLocal by remember { mutableStateOf<ContinueWatchingEntry?>(null) }
     var resumeError by remember { mutableStateOf<String?>(null) }
-    val watchlistStore = remember(context) { ProviderWatchlistStore(context) }
+    val watchlistStore = remember(context, activeProfileId) { ProviderWatchlistStore(context) }
     var providerWatchlist by remember(watchlistStore) { mutableStateOf(watchlistStore.all()) }
     var providersReady by remember { mutableStateOf(false) }
     var providerLoadError by remember { mutableStateOf<String?>(null) }
@@ -98,6 +106,13 @@ fun ZyvorApp() {
     var searchReturn by remember { mutableStateOf(false) }
     var moreRoute by rememberSaveable { mutableStateOf<String?>(null) }
     var userName by remember { mutableStateOf(prefs.getString("userName", "").orEmpty()) }
+    var profilesOpen by rememberSaveable { mutableStateOf(false) }
+    var profileEditorOpen by rememberSaveable { mutableStateOf(false) }
+    var profileManagerOpen by rememberSaveable { mutableStateOf(false) }
+    var profileBeingEdited by remember { mutableStateOf<ZyvorProfile?>(null) }
+    var artworkPool by remember { mutableStateOf(emptyList<String>()) }
+    // Null means every installed provider contributes to Home; a value filters to one source.
+    var homeFocus by rememberSaveable { mutableStateOf<String?>(null) }
     val ratingStore = remember(context) { RatingStore(context) }
     var myRating by remember { mutableIntStateOf(ratingStore.stars()) }
     var ratingPrompt by remember { mutableStateOf(false) }
@@ -124,7 +139,7 @@ fun ZyvorApp() {
     val screenStateHolder = rememberSaveableStateHolder()
     var selected by remember { mutableStateOf<Movie?>(null) }
     var movies by remember { mutableStateOf(emptyList<Movie>()) }
-    val libraryPreferences = remember(context) { context.getSharedPreferences("native-watchlist", 0) }
+    val libraryPreferences = remember(context, activeProfileId) { ZyvorProfiles.prefs(context, "native-watchlist") }
     var saved by remember(libraryPreferences) {
         mutableStateOf(runCatching {
             org.json.JSONArray(libraryPreferences.getString("items", "[]"))
@@ -161,6 +176,10 @@ fun ZyvorApp() {
                 activeProviderValue = available.firstOrNull { it.value == "airflix" }?.value
                     ?: available.firstOrNull()?.value.orEmpty()
                 prefs.edit().putString("activeProvider", activeProviderValue).apply()
+            }
+            // A provider filter must never outlive the provider it points at.
+            if (homeFocus != null && available.none { it.value == homeFocus && !it.disabled }) {
+                homeFocus = null
             }
         }
     }
@@ -379,13 +398,20 @@ fun ZyvorApp() {
                         screenTitle = "Web Series",
                         subtitle = "Long-form stories made for streaming",
                     )
-                    "anime" -> BrowseScreen(
-                        "series",
+                    "movies" -> BrowseScreen(
+                        "movie",
                         onSelect = { selected = it },
                         onOpenSearch = { searchOpen = true },
-                        screenTitle = "Anime",
-                        subtitle = "Animated series and films",
-                        keyword = "anime",
+                        screenTitle = "Movies",
+                        subtitle = "Cinema for every mood",
+                    )
+                    "anime" -> AnimeScreen(
+                        manager = providerManager,
+                        providers = providerRepository.installedProviders(),
+                        refresh = providerRefresh,
+                        onSelect = { selectedProviderContent = it },
+                        onOpenSearch = { searchOpen = true },
+                        onOpenSettings = { moreRoute = "providers" },
                     )
                     else -> NativeSettings(
                         providerManager,
@@ -447,7 +473,14 @@ fun ZyvorApp() {
                     }
                 }
                 tab == Tab.Downloads -> NativeDownloadsScreen()
-                tab == Tab.Movies -> BrowseScreen("movie", onSelect = { selected = it }, onOpenSearch = { searchOpen = true })
+                tab == Tab.Anime -> AnimeScreen(
+                    manager = providerManager,
+                    providers = providerRepository.installedProviders(),
+                    refresh = providerRefresh,
+                    onSelect = { selectedProviderContent = it },
+                    onOpenSearch = { searchOpen = true },
+                    onOpenSettings = { moreRoute = "providers"; tab = Tab.More },
+                )
                 tab == Tab.Series -> BrowseScreen("series", onSelect = { selected = it }, onOpenSearch = { searchOpen = true })
                 tab == Tab.More -> MoreScreen(
                     onOpen = { page ->
@@ -467,7 +500,7 @@ fun ZyvorApp() {
                     onOpenDownloads = { tab = Tab.Downloads },
                     onOpenNotifications = { moreRoute = "notifications" },
                     onOpenWebSeries = { moreRoute = "webseries" },
-                    onOpenAnime = { moreRoute = "anime" },
+                    onOpenAnime = { tab = Tab.Anime },
                     onOpenSettings = { moreRoute = "preferences" },
                     lightMode = lightMode,
                     onToggleTheme = toggleTheme,
@@ -483,22 +516,24 @@ fun ZyvorApp() {
                         }
                     },
                 )
-                providersReady -> screenStateHolder.SaveableStateProvider("provider-home-$activeProviderValue") {
-                    ProviderHomeScreen(
-                        providerManager,
-                        providerRepository.installedProviders().firstOrNull { it.value == activeProviderValue },
-                        providerRefresh,
+                providersReady -> screenStateHolder.SaveableStateProvider("provider-home-all") {
+                    ProviderAggregateHomeScreen(
+                        manager = providerManager,
+                        providers = providerRepository.installedProviders(),
+                        focusProvider = homeFocus,
+                        refresh = providerRefresh,
                         onSelect = { selectedProviderContent = it },
-                        onSelectGenre = { collection = null; selectedGenre = it },
-                        onOpenSettings = { tab = Tab.More },
+                        onSelectGenre = { genre -> collection = null; selectedGenre = genre },
                         continueWatching = continueWatching,
                         dynamicHomeScreen = dynamicHomeScreen,
-                        onHeroArtwork = { heroArtwork = it },
-                        userName = userName,
-                        onUserNameChange = { name ->
-                            userName = name
-                            prefs.edit().putString("userName", name).apply()
+                        onHeroArtwork = { artwork ->
+                            heroArtwork = artwork
+                            if (artwork.isNotBlank() && artwork !in artworkPool) {
+                                artworkPool = (artworkPool + artwork).distinct().take(12)
+                            }
                         },
+                        profile = activeProfile,
+                        onOpenProfiles = { profilesOpen = true },
                         onOpenSearch = {
                             searchReturn = false
                             searchOpen = true
@@ -512,7 +547,7 @@ fun ZyvorApp() {
                             collection = null
                             when (category) {
                                 HomeCategory.Home -> tab = Tab.Home
-                                HomeCategory.Movies -> tab = Tab.Movies
+                                HomeCategory.Movies -> moreRoute = "movies"
                                 HomeCategory.Series -> tab = Tab.Series
                                 HomeCategory.TvShows -> {
                                     tab = Tab.Home
@@ -565,8 +600,15 @@ fun ZyvorApp() {
             origin = drawerBackdropOrigin,
             palette = homePalette,
             onClose = { drawerOpen = false },
+            allSelected = homeFocus == null,
+            onSelectAll = {
+                homeFocus = null
+                drawerOpen = false
+                providerRefresh++
+            },
             onSelectProvider = { provider ->
                 activeProviderValue = provider.value
+                homeFocus = provider.value
                 prefs.edit().putString("activeProvider", provider.value).apply()
                 drawerOpen = false
                 providerRefresh++
@@ -576,6 +618,71 @@ fun ZyvorApp() {
             onSelectDownloads = { drawerOpen = false; tab = Tab.Downloads },
             onSelectSettings = { drawerOpen = false; providerManagerPage = false; tab = Tab.More },
             onManageProviders = { drawerOpen = false; tab = Tab.More; moreRoute = "providers" },
+        )
+    }
+    // Real artwork the app already loaded: provider covers plus catalogue backdrops.
+    val profileArtworks = remember(artworkPool, movies) {
+        (artworkPool + movies.map { movie -> movie.backdrop.ifBlank { movie.poster } })
+            .filter { it.isNotBlank() }
+            .distinct()
+            .take(12)
+    }
+    if (profilesOpen) {
+        ZyvorProfileSwitcher(
+            profiles = profiles,
+            activeId = activeProfileId,
+            onSelect = { profile ->
+                ZyvorProfiles.setActive(profile.id)
+                profilesOpen = false
+            },
+            onAdd = {
+                profilesOpen = false
+                profileBeingEdited = null
+                profileEditorOpen = true
+            },
+            onManage = {
+                profilesOpen = false
+                profileManagerOpen = true
+            },
+            onDismiss = { profilesOpen = false },
+        )
+    }
+    if (profileManagerOpen) {
+        ZyvorProfileManager(
+            profiles = profiles,
+            activeId = activeProfileId,
+            onEdit = { profile ->
+                profileBeingEdited = profile
+                profileManagerOpen = false
+                profileEditorOpen = true
+            },
+            onDelete = { profile -> ZyvorProfiles.delete(profile.id) },
+            onAdd = {
+                profileBeingEdited = null
+                profileManagerOpen = false
+                profileEditorOpen = true
+            },
+            onBack = { profileManagerOpen = false },
+        )
+    }
+    if (profileEditorOpen) {
+        ZyvorProfileEditor(
+            initial = profileBeingEdited,
+            artworks = profileArtworks,
+            onSave = { name, avatarId, photoPath ->
+                val editing = profileBeingEdited
+                if (editing == null) {
+                    ZyvorProfiles.create(name, avatarId, photoPath)
+                } else {
+                    ZyvorProfiles.update(editing.copy(name = name, avatarId = avatarId, photoPath = photoPath))
+                }
+                profileEditorOpen = false
+                profileBeingEdited = null
+            },
+            onCancel = {
+                profileEditorOpen = false
+                profileBeingEdited = null
+            },
         )
     }
     availableUpdate?.let { update ->
