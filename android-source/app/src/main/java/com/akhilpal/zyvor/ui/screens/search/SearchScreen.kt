@@ -231,53 +231,49 @@ internal fun SearchScreen(
         }.distinctBy { it.title.lowercase() }.take(12).ifEmpty { listOf(SearchSuggestion(term)) }
     } else emptyList()
 
-    LazyColumn(
-        Modifier.fillMaxSize().premiumBackdrop().statusBarsPadding().imePadding(),
-        contentPadding = PaddingValues(bottom = 28.dp),
-    ) {
-        item(key = "header") {
-            SearchHeader(
-                exploring = exploring,
-                onBack = { if (exploring) onClose() else { draft = searchInput(query); editing = false; closeKeyboard() } },
-                onOpenSettings = onOpenSettings,
-                onVoice = ::startVoiceSearch,
+    Column(Modifier.fillMaxSize().premiumBackdrop().statusBarsPadding().imePadding()) {
+        SearchHeader(
+            exploring = exploring,
+            onBack = { if (exploring) onClose() else { draft = searchInput(query); editing = false; closeKeyboard() } },
+            onOpenSettings = onOpenSettings,
+            onVoice = ::startVoiceSearch,
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TitleSearchField(
+                value = draft,
+                onValueChange = {
+                    draft = it
+                    editing = true
+                },
+                requester = focusRequester,
+                onActivate = { editing = true },
+                onSubmit = { submit(draft.text) },
+                onClear = { edit("") },
+                onVoiceSearch = ::startVoiceSearch,
+                modifier = Modifier.weight(1f),
             )
-        }
-        item(key = "field") {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            AnimatedVisibility(
+                visible = !exploring,
+                enter = fadeIn(spring(stiffness = Spring.StiffnessMediumLow)) + expandVertically(spring(stiffness = Spring.StiffnessMediumLow)),
+                exit = fadeOut() + shrinkVertically(),
             ) {
-                TitleSearchField(
-                    value = draft,
-                    onValueChange = {
-                        draft = it
-                        editing = true
-                    },
-                    requester = focusRequester,
-                    onActivate = { editing = true },
-                    onSubmit = { submit(draft.text) },
-                    onClear = { edit("") },
-                    onVoiceSearch = ::startVoiceSearch,
-                    modifier = Modifier.weight(1f),
+                Text(
+                    "Cancel",
+                    Modifier.padding(start = 10.dp).clip(searchFieldShape).clickable(role = Role.Button, onClick = ::cancel)
+                        .padding(horizontal = 4.dp, vertical = 10.dp),
+                    style = searchTextStyle.copy(color = ZyvorOnSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                    maxLines = 1,
                 )
-                AnimatedVisibility(
-                    visible = !exploring,
-                    enter = fadeIn(spring(stiffness = Spring.StiffnessMediumLow)) + expandVertically(spring(stiffness = Spring.StiffnessMediumLow)),
-                    exit = fadeOut() + shrinkVertically(),
-                ) {
-                    Text(
-                        "Cancel",
-                        Modifier.padding(start = 10.dp).clip(searchFieldShape).clickable(role = Role.Button, onClick = ::cancel)
-                            .padding(horizontal = 4.dp, vertical = 10.dp),
-                        style = searchTextStyle.copy(color = ZyvorOnSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium),
-                        maxLines = 1,
-                    )
-                }
             }
         }
+        // Results own the remaining height: SearchMatches renders its own LazyColumn, so it must
+        // never be placed inside another vertically scrollable container (infinite height crash).
+        val contentModifier = Modifier.fillMaxWidth().weight(1f)
         when {
-            exploring -> {
+            exploring -> LazyColumn(contentModifier, contentPadding = PaddingValues(bottom = 28.dp)) {
                 item(key = "trending") {
                     SearchTrendingBlock(
                         recent = trendingBase,
@@ -308,7 +304,7 @@ internal fun SearchScreen(
                     }
                 }
             }
-            editing && term.isEmpty() -> {
+            editing && term.isEmpty() -> LazyColumn(contentModifier, contentPadding = PaddingValues(bottom = 28.dp)) {
                 item(key = "recent") {
                     RecentTitleSearches(
                         history,
@@ -319,73 +315,70 @@ internal fun SearchScreen(
                     )
                 }
             }
-            editing -> items(suggestions, key = { it.title.lowercase() }) { item ->
-                TitleSuggestionRow(
-                    item, term,
-                    onSelect = { submit(item.title) },
-                    onEdit = { edit(item.title) },
-                    showDivider = item != suggestions.last(),
-                )
+            editing -> LazyColumn(contentModifier, contentPadding = PaddingValues(bottom = 28.dp)) {
+                items(suggestions, key = { it.title.lowercase() }) { item ->
+                    TitleSuggestionRow(
+                        item, term,
+                        onSelect = { submit(item.title) },
+                        onEdit = { edit(item.title) },
+                        showDivider = item != suggestions.last(),
+                    )
+                }
             }
             else -> {
                 val providers = manager.repository.installedProviders().filterNot { it.disabled }
                 val source = provider.takeIf { selected ->
                     selected == "all" || selected == "cinemeta" || providers.any { it.value == selected }
                 } ?: "all"
-                item(key = "results-controls") {
-                    Column {
-                        Row(
-                            Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 2.dp, bottom = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            SearchProviderPicker(source, providers) { provider = it }
-                            Spacer(Modifier.weight(1f))
-                            Text(
-                                if (filters.isEmpty) "Filters" else "Filters · on",
-                                Modifier.clip(CircleShape).background(PremiumGlass)
-                                    .border(.6.dp, PremiumHairline, CircleShape)
-                                    .pressAction { filterSheet = true }
-                                    .padding(horizontal = 12.dp, vertical = 7.dp),
-                                style = searchTextStyle.copy(fontSize = 12.5.sp),
-                            )
-                        }
-                        Row(
-                            Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                            horizontalArrangement = Arrangement.Center,
-                        ) {
-                            listOf("All" to null, "Movies" to "movie", "TV Shows" to "series").forEach { (label, type) ->
-                                val selected = if (type == null) filters.types.isEmpty() else filters.types == setOf(type)
-                                Text(
-                                    label,
-                                    Modifier.padding(horizontal = 3.dp).clip(CircleShape)
-                                        .background(if (selected) ZyvorOnSurface else PremiumGlass)
-                                        .border(.6.dp, if (selected) Color.Transparent else PremiumHairline, CircleShape)
-                                        .pressAction {
-                                            filters = if (type == null) filters.copy(types = emptySet())
-                                            else filters.copy(types = setOf(type))
-                                        }
-                                        .padding(horizontal = 14.dp, vertical = 7.dp),
-                                    color = if (selected) (if (isZyvorLightMode) Color.White else Color.Black) else ZyvorOnSurface,
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.Medium,
-                                )
-                            }
-                        }
-                    }
-                }
-                item(key = "matches") {
-                    Box(Modifier.heightIn(min = 420.dp)) {
-                        SearchMatches(
-                            query,
-                            manager,
-                            providers = providers.filter { source == "all" || (source != "cinemeta" && it.value == source) },
-                            includeCatalog = source == "all" || source == "cinemeta",
-                            onProviderSelect = onProviderSelect,
-                            onMovieSelect = onSelectMovie,
-                            showTopResult = true,
-                            filters = filters,
+                Column(contentModifier) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 2.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SearchProviderPicker(source, providers) { provider = it }
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            if (filters.isEmpty) "Filters" else "Filters · on",
+                            Modifier.clip(CircleShape).background(PremiumGlass)
+                                .border(.6.dp, PremiumHairline, CircleShape)
+                                .pressAction { filterSheet = true }
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                            style = searchTextStyle.copy(fontSize = 12.5.sp),
                         )
                     }
+                    Row(
+                        Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        listOf("All" to null, "Movies" to "movie", "TV Shows" to "series").forEach { (label, type) ->
+                            val selected = if (type == null) filters.types.isEmpty() else filters.types == setOf(type)
+                            Text(
+                                label,
+                                Modifier.padding(horizontal = 3.dp).clip(CircleShape)
+                                    .background(if (selected) ZyvorOnSurface else PremiumGlass)
+                                    .border(.6.dp, if (selected) Color.Transparent else PremiumHairline, CircleShape)
+                                    .pressAction {
+                                        filters = if (type == null) filters.copy(types = emptySet())
+                                        else filters.copy(types = setOf(type))
+                                    }
+                                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                                color = if (selected) (if (isZyvorLightMode) Color.White else Color.Black) else ZyvorOnSurface,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
+                    }
+                    SearchMatches(
+                        query,
+                        manager,
+                        providers = providers.filter { source == "all" || (source != "cinemeta" && it.value == source) },
+                        includeCatalog = source == "all" || source == "cinemeta",
+                        onProviderSelect = onProviderSelect,
+                        onMovieSelect = onSelectMovie,
+                        showTopResult = true,
+                        filters = filters,
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                    )
                 }
             }
         }

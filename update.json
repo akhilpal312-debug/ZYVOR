@@ -1,6 +1,6 @@
 {
-  "versionCode": 12,
-  "versionName": "1.0.11",
-  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.11.apk",
-  "notes": "Fixed search crash: search no longer resets its pending-source counter on every result update and Lazy lists use stable unique keys, so searching no longer force-closes the app. Keeps all provider/catalog results."
+  "versionCode": 13,
+  "versionName": "1.0.12",
+  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.12.apk",
+  "notes": "Real search crash fix: the search screen nested a second scrolling list inside its own list, which Android Compose cannot measure and throws on, so any search closed the app. The results list is now measured with the real screen height, so search results open and scroll normally."
 }
