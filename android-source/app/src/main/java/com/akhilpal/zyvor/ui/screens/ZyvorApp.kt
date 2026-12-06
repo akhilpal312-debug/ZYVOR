@@ -121,21 +121,12 @@ fun ZyvorApp() {
     var updateCheckResult by remember { mutableStateOf<String?>(null) }
     val updateScope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
+        // The launch count is still recorded for More ▸ About, but the app no longer
+        // interrupts the viewer with a rating prompt on its own.
         ratingStore.registerLaunch()
-        if (ratingStore.shouldPrompt()) ratingPrompt = true
     }
-    var onboardingSeen by rememberSaveable { mutableStateOf(prefs.getBoolean("onboardingSeen", false)) }
-    var showOnboarding by rememberSaveable { mutableStateOf(!onboardingSeen) }
-    var providerSetupSeen by rememberSaveable { mutableStateOf(prefs.getBoolean("providerSetupSeen", false)) }
-    var showProviderSetup by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(providersReady, showSplash, providerSetupSeen) {
-        // First launch: if the only provider present is the bundled one, the user
-        // still has to add streaming sources. The setup screen is shown once and
-        // never blocks the app afterwards.
-        if (providersReady && !providerSetupSeen && !showSplash) {
-            showProviderSetup = providerRepository.installedProviders().none { it.value != "airflix" && !it.disabled }
-        }
-    }
+    // Netflix-style launch gate: a profile is chosen on every app open, before the catalogue.
+    var profileGateOpen by rememberSaveable { mutableStateOf(true) }
     val screenStateHolder = rememberSaveableStateHolder()
     var selected by remember { mutableStateOf<Movie?>(null) }
     var movies by remember { mutableStateOf(emptyList<Movie>()) }
@@ -158,6 +149,13 @@ fun ZyvorApp() {
     }
     DisposableEffect(providerRuntime) {
         onDispose { providerRuntime.destroy() }
+    }
+    // Providers used to open a full-screen verification browser on their own, which looked
+    // like an unexplained page taking over the app. Those requests are cancelled silently
+    // now: a provider that insists on a human check simply stays unavailable.
+    val pendingProviderChallenge by providerRuntime.activeChallenge.collectAsState()
+    LaunchedEffect(pendingProviderChallenge) {
+        if (pendingProviderChallenge != null) providerRuntime.cancelChallenge()
     }
     LaunchedEffect(providerManager, providerInitAttempt) {
         providerLoadError = null
@@ -198,10 +196,10 @@ fun ZyvorApp() {
             loading = false
         }
     }
-    LaunchedEffect(showSplash, showOnboarding) {
-        // Runs once the splash and onboarding are out of the way, even when every
-        // provider failed: an update check must not depend on provider health.
-        if (!updateChecked && !showSplash && !showOnboarding) {
+    LaunchedEffect(showSplash) {
+        // Runs once the splash is out of the way, even when every provider failed:
+        // an update check must not depend on provider health.
+        if (!updateChecked && !showSplash) {
             updateChecked = true
             availableUpdate = ZyvorUpdateChecker.latest()
         }
@@ -587,7 +585,6 @@ fun ZyvorApp() {
                 modifier = Modifier.size(1.dp).alpha(0f),
                 update = {},
             )
-            if (!showSplash) ProviderChallengeDialog(providerRuntime)
         } }
         ProviderDrawerPanel(
             visible = drawerOpen,
@@ -626,6 +623,23 @@ fun ZyvorApp() {
             .filter { it.isNotBlank() }
             .distinct()
             .take(12)
+    }
+    // Drawn before the profile dialogs so Manage Profiles, the editor and update alerts can
+    // open on top of it; choosing a profile is what lets the app through to the catalogue.
+    if (!showSplash && profileGateOpen && profiles.isNotEmpty()) {
+        ZyvorProfileGate(
+            profiles = profiles,
+            activeId = activeProfileId,
+            onSelect = { profile ->
+                ZyvorProfiles.setActive(profile.id)
+                profileGateOpen = false
+            },
+            onAdd = {
+                profileBeingEdited = null
+                profileEditorOpen = true
+            },
+            onManage = { profileManagerOpen = true },
+        )
     }
     if (profilesOpen) {
         ZyvorProfileSwitcher(
@@ -686,7 +700,8 @@ fun ZyvorApp() {
         )
     }
     availableUpdate?.let { update ->
-        if (!showSplash && !showOnboarding) {
+        // Held back until a profile is chosen, so the launch gate is never covered by it.
+        if (!showSplash && !profileGateOpen) {
             ZyvorUpdateDialog(update) { availableUpdate = null }
         }
     }
@@ -698,53 +713,14 @@ fun ZyvorApp() {
             confirmButton = { TextButton(onClick = { updateCheckResult = null }) { Text("Close") } },
         )
     }
-    if (ratingPrompt && !showSplash && !showOnboarding) {
+    if (ratingPrompt && !showSplash) {
         ZyvorRatingDialog(
             store = ratingStore,
             onDismiss = { ratingPrompt = false },
             onSubmitted = { stars -> myRating = stars; ratingPrompt = false },
         )
     }
-    if (showProviderSetup) {
-        ProviderSetupScreen(
-            manager = providerManager,
-            onFinished = {
-                providerSetupSeen = true
-                showProviderSetup = false
-                showOnboarding = false
-                onboardingSeen = true
-                prefs.edit().putBoolean("providerSetupSeen", true).putBoolean("onboardingSeen", true).apply()
-            },
-            onSkip = {
-                providerSetupSeen = true
-                showProviderSetup = false
-                showOnboarding = false
-                onboardingSeen = true
-                prefs.edit().putBoolean("providerSetupSeen", true).putBoolean("onboardingSeen", true).apply()
-            },
-            onOpenManager = {
-                providerSetupSeen = true
-                showProviderSetup = false
-                showOnboarding = false
-                onboardingSeen = true
-                prefs.edit().putBoolean("providerSetupSeen", true).putBoolean("onboardingSeen", true).apply()
-                tab = Tab.More
-                moreRoute = "providers"
-            },
-        )
-    } else if (showOnboarding) {
-        OnboardingScreen(
-            onFinished = {
-                showOnboarding = false
-                onboardingSeen = true
-                prefs.edit().putBoolean("onboardingSeen", true).apply()
-            },
-            onOpenProviders = {
-                tab = Tab.More
-                moreRoute = "providers"
-            },
-        )
-    } else if (showSplash) {
+    if (showSplash) {
         ZyvorSplashScreen(
             onSplashFinished = { showSplash = false },
             modifier = Modifier.fillMaxSize(),

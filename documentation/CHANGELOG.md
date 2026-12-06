@@ -3,6 +3,23 @@
 All notable changes to ZYVOR. Format loosely follows Keep a Changelog; versions follow the Android
 `versionCode` ordering.
 
+## [1.0.16] — 2026-12-06 · versionCode 17
+
+Same application ID and signing key, installs over 1.0.0–1.0.15.
+
+### Added
+- **Netflix-style profile gate on every launch.** ZYVOR now opens on a full-screen “Who’s
+  watching?” chooser before any catalogue content; picking a profile loads that profile’s
+  library, watch history and player settings. Add Profile and Manage Profiles stay one tap away.
+- **Self-advancing hero banner.** The featured card deck at the top of Home now advances to the
+  next title every seven seconds instead of waiting for a swipe; a manual swipe restarts the timer.
+
+### Changed
+- **Launch and verification popups removed.** The one-time onboarding screen, the first-launch
+  provider setup screen, the automatic rating prompt and the provider verification browser no
+  longer open by themselves. A provider that demands a human verification check is cancelled
+  silently and stays unavailable instead of taking over the screen with an unexplained page.
+
 ## [1.0.15] — 2026-12-05 · versionCode 16
 
 Same application ID and signing key, installs over 1.0.0–1.0.14.

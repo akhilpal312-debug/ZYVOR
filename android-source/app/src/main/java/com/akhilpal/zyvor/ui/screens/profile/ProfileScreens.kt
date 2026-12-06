@@ -230,6 +230,89 @@ private fun ProfileTextAction(label: String, onClick: () -> Unit) {
     )
 }
 
+/* ── Launch profile gate ───────────────────────────────────────────────── */
+
+/**
+ * Full-screen "Who's watching?" chooser shown every time the app opens, before any
+ * catalogue content. Picking a profile hands the app that profile's history, watchlist
+ * and player settings; the home screen behind it is already loading in the background.
+ */
+@Composable
+internal fun ZyvorProfileGate(
+    profiles: List<ZyvorProfile>,
+    activeId: String,
+    onSelect: (ZyvorProfile) -> Unit,
+    onAdd: () -> Unit,
+    onManage: () -> Unit,
+) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+        contentAlignment = Alignment.Center,
+    ) {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 26.dp, vertical = 30.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(
+                    Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        "ZYVOR",
+                        color = Color.White.copy(alpha = .55f),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 6.sp,
+                    )
+                    Text(
+                        "Who's watching?",
+                        color = Color.White,
+                        fontSize = 27.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.5).sp,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                    Text(
+                        "Pick a profile to load its library, history and player settings.",
+                        color = Color.White.copy(alpha = .60f),
+                        fontSize = 12.5.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 7.dp),
+                    )
+                }
+            }
+            items(profiles, key = { it.id }) { profile ->
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    ProfileSwitchTile(
+                        profile = profile,
+                        active = profile.id == activeId,
+                        onClick = { onSelect(profile) },
+                    )
+                }
+            }
+            item(key = "add-profile") {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { AddProfileTile(onAdd) }
+            }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 14.dp),
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    ProfileTextAction("Manage Profiles", onManage)
+                }
+            }
+        }
+    }
+}
+
 /* ── Manage profiles ───────────────────────────────────────────────────── */
 
 @Composable

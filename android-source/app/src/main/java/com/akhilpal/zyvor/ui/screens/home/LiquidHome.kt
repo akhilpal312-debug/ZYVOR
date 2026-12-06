@@ -80,6 +80,7 @@ import android.os.SystemClock
 import coil.compose.AsyncImage
 import com.akhilpal.zyvor.ProviderContentRef
 import com.akhilpal.zyvor.R
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -245,6 +246,14 @@ internal fun LiquidHomeScreen(
 
     var entered by remember { mutableStateOf(false) }
     LaunchedEffect(resetKey) { entered = true }
+    // Netflix-style hero rotation: the featured banner advances on its own. `index` is part
+    // of the key, so a manual swipe also restarts the seven-second timer instead of fighting it.
+    LaunchedEffect(deckKeys, index, entered) {
+        if (deck.size > 1 && entered) {
+            delay(7_000)
+            index = (index + 1) % deck.size
+        }
+    }
     val enter by animateFloatAsState(
         targetValue = if (entered) 1f else 0f,
         animationSpec = tween(560, easing = CubicBezierEasing(.22f, 1f, .36f, 1f)),
