@@ -36,6 +36,10 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -68,8 +72,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.semantics
@@ -87,6 +93,34 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.akhilpal.zyvor.ProviderExtension
 import com.akhilpal.zyvor.R
+
+/**
+ * Shared bottom-bar visibility. Screens push it down while their list scrolls away and pull it
+ * straight back the moment the user scrolls up, the way streaming apps get out of the way.
+ */
+internal object ZyvorNavBar {
+    var hidden by mutableStateOf(false)
+}
+
+/** Watches one list and drives [ZyvorNavBar] from its scroll direction. */
+@Composable
+internal fun NavBarAutoHide(listState: LazyListState) {
+    val scroll = listState
+    androidx.compose.runtime.LaunchedEffect(scroll) {
+        var previous = scroll.firstVisibleItemIndex * 100_000 + scroll.firstVisibleItemScrollOffset
+        snapshotFlow { scroll.firstVisibleItemIndex * 100_000 + scroll.firstVisibleItemScrollOffset }
+            .collect { position ->
+                when {
+                    position > previous + 60 -> ZyvorNavBar.hidden = true
+                    position < previous - 2 -> ZyvorNavBar.hidden = false
+                }
+                previous = position
+            }
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { ZyvorNavBar.hidden = false }
+    }
+}
 
 @Composable
 internal fun ZyvorNavigationBar(
@@ -140,6 +174,11 @@ private fun FloatingPillNavigationBar(
             .filterNot { hideDownloads && it == "Downloads" }
     }
     val activeIndex = destinations.indexOf(selected).coerceAtLeast(0)
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    // Dragging the pill sideways walks the tabs, and the stretch it shows is the liquid feel.
+    var swipePx by remember { mutableFloatStateOf(0f) }
+    var swipeLimitPx by remember { mutableFloatStateOf(1f) }
+    val stepWidth = if (destinations.isEmpty()) 1f else swipeLimitPx / destinations.size
 
     Box(
         Modifier
@@ -159,7 +198,25 @@ private fun FloatingPillNavigationBar(
                     ambientColor = Color(0xFF7A1030).copy(alpha = 0.60f),
                     spotColor = Color.Black.copy(alpha = 0.90f),
                 )
-                .clip(CircleShape),
+                .clip(CircleShape)
+                .draggable(
+                    state = rememberDraggableState { delta ->
+                        swipePx = (swipePx + delta).coerceIn(-stepWidth, stepWidth)
+                    },
+                    orientation = Orientation.Horizontal,
+                    onDragStarted = { swipePx = 0f },
+                    onDragStopped = { velocity ->
+                        val farEnough = with(density) { 38.dp.toPx() }
+                        val step = when {
+                            velocity < -650f || swipePx < -farEnough -> 1
+                            velocity > 650f || swipePx > farEnough -> -1
+                            else -> 0
+                        }
+                        swipePx = 0f
+                        val next = (activeIndex + step).coerceIn(0, destinations.lastIndex)
+                        if (step != 0 && next != activeIndex) onSelect(destinations[next])
+                    },
+                ),
             contentAlignment = Alignment.Center,
         ) {
             // Real-time backdrop blur + refraction lens sample if available
@@ -200,6 +257,7 @@ private fun FloatingPillNavigationBar(
 
             BoxWithConstraints(Modifier.matchParentSize().padding(horizontal = 7.dp)) {
                 val itemWidth = maxWidth / destinations.size
+                swipeLimitPx = with(density) { itemWidth.toPx() }
                 val indicatorOffset by animateDpAsState(
                     targetValue = itemWidth * activeIndex,
                     animationSpec = spring(dampingRatio = 0.84f, stiffness = 460f),
@@ -212,6 +270,13 @@ private fun FloatingPillNavigationBar(
                         .offset(x = indicatorOffset)
                         .width(itemWidth)
                         .fillMaxHeight()
+                        .graphicsLayer {
+                            // The capsule stretches towards the finger while swiping, then settles.
+                            val stretch = (swipePx / stepWidth.coerceAtLeast(1f)).coerceIn(-1f, 1f)
+                            scaleX = 1f + kotlin.math.abs(stretch) * .12f
+                            scaleY = 1f - kotlin.math.abs(stretch) * .08f
+                            translationX = swipePx * .18f
+                        }
                         .padding(horizontal = 4.dp, vertical = 7.dp)
                         .shadow(
                             elevation = 14.dp,

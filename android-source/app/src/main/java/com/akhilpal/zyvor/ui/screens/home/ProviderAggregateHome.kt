@@ -104,7 +104,10 @@ internal fun ProviderAggregateHomeScreen(
         lastRefresh = refresh
     }
 
-    val allPosts = remember(groups) {
+    // A fresh seed per launch: the hero and the card rows lead with different titles every time
+    // the app is opened, instead of always starting on the same catalogue position.
+    val launchSeed = remember { kotlin.random.Random.nextLong() }
+    val allPosts = remember(groups, launchSeed) {
         // Round-robin across providers so the hero deck reflects the whole library, while each
         // provider's own section below still keeps its titles and duplicates intact.
         val perProvider = groups.map { group ->
@@ -115,11 +118,12 @@ internal fun ProviderAggregateHomeScreen(
             for (index in 0 until longest) {
                 perProvider.forEach { posts -> posts.getOrNull(index)?.let { add(it) } }
             }
-        }
+        }.shuffled(kotlin.random.Random(launchSeed))
     }
     val deck = remember(allPosts) { allPosts.take(6) }
     val forYou = remember(allPosts) { allPosts.drop(deck.size).take(24) }
-    val shelves = remember(groups) {
+    val shelves = remember(groups, launchSeed) {
+        val shelfRandom = kotlin.random.Random(launchSeed xor 0x5DEECE66DL)
         groups.flatMap { group ->
             group.catalogs
                 .filter { row -> row.posts.isNotEmpty() }
@@ -127,7 +131,7 @@ internal fun ProviderAggregateHomeScreen(
                     HomeShelf(
                         title = row.title,
                         filter = row.filter,
-                        posts = row.posts,
+                        posts = row.posts.shuffled(shelfRandom),
                         providerLabel = group.provider.displayName.ifBlank { group.provider.value },
                         providerIcon = group.provider.icon,
                         providerKey = "${group.provider.source.author}:${group.provider.value}",

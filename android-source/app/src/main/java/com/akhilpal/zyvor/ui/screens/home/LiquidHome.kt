@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -69,6 +70,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -310,8 +312,13 @@ internal fun LiquidHomeScreen(
                 selected = HomeCategory.Home,
                 onSelect = onCategory,
             )
+            val listState = rememberLazyListState()
+            // The bottom bar drops away while the catalogue is scrolled down and snaps back
+            // the instant the user scrolls up, keeping the poster wall full-bleed.
+            NavBarAutoHide(listState)
             LazyColumn(
                 Modifier.fillMaxSize(),
+                state = listState,
                 contentPadding = PaddingValues(top = 10.dp, bottom = 128.dp),
             ) {
                 item(key = "deck") {
@@ -463,29 +470,20 @@ private fun LiquidHeader(
             .padding(start = 20.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .size(44.dp)
-                .pressAction(onClick = onMenu)
-                .clip(RoundedCornerShape(14.dp))
-                .border(1.dp, Color.White.copy(alpha = .22f), RoundedCornerShape(14.dp)),
-        ) {
-            AsyncImage(
-                model = R.drawable.zyvor_icon,
-                contentDescription = "Open sources",
-                modifier = Modifier.matchParentSize(),
-                contentScale = ContentScale.Crop,
-            )
-        }
+        // The old square logo is gone: the app signs itself in a decorative wordmark that
+        // also keeps the source drawer reachable (tap the name).
         Text(
-            "ZYVOR",
+            "乙丫Ѵ口尺",
             Modifier
-                .padding(start = 14.dp)
-                .weight(1f),
+                .weight(1f)
+                .pressAction(onClick = onMenu)
+                .padding(vertical = 4.dp),
             color = skin.text,
-            fontSize = 17.sp,
+            fontSize = 24.sp,
+            fontFamily = FontFamily.Serif,
             fontWeight = FontWeight.SemiBold,
-            letterSpacing = 7.sp,
+            letterSpacing = 1.5.sp,
+            maxLines = 1,
         )
         if (isCasting) {
             LiquidGlassCircle(
@@ -502,10 +500,7 @@ private fun LiquidHeader(
             }
             Spacer(Modifier.width(10.dp))
         }
-        LiquidGlassCircle(size = 44.dp, onClick = onSearch, contentDescription = "Search titles") {
-            ZyvorIcon("search", size = 20.dp, color = skin.text)
-        }
-        Spacer(Modifier.width(10.dp))
+        // Search lives in the bottom bar, so the header carries no second search button.
         LiquidGlassCircle(size = 44.dp, onClick = onNotifications, contentDescription = "Notifications") {
             Icon(
                 painterResource(R.drawable.ic_settings_notifications),

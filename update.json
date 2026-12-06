@@ -1,6 +1,6 @@
 {
-  "versionCode": 17,
-  "versionName": "1.0.16",
-  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.16.apk",
-  "notes": "ZYVOR now opens on a Netflix-style \"Who's watching?\" profile gate every launch: pick a profile and Home loads with that profile's library, history and player settings. The featured banner at the top of Home advances to the next title on its own every seven seconds (a swipe restarts the timer). The launch interruptions are gone: the one-time onboarding screen, the first-launch provider setup screen, the automatic rating prompt and the provider verification browser no longer open by themselves, and a provider that asks for a human check is skipped quietly instead of taking over the screen. Everything from 1.0.15 is unchanged, including the PrimeMirror/NetflixMirror/DisneyMirror endpoint fix."
+  "versionCode": 18,
+  "versionName": "1.0.17",
+  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.17.apk",
+  "notes": "ZYVOR 1.0.17 polishes the whole home and player flow. The bottom bar now slides away while you scroll down and snaps straight back the moment you scroll up, and you can swipe across it to move between Home, Anime, Search and More; tapping a tab lands with a liquid capsule stretch. The header's square logo and the duplicate search button are gone, and the app now signs itself as ZYVOR in the decorative wordmark. The launch profile gate shows rotating catalogue banners above the chooser, the home hero and every card row lead with different titles on each launch, and opening a title from the hero banner now shows the details page with the artwork and title it already knows, retrying quietly, instead of dead-ending on a Retry screen. The player seek bar is liquid under the finger (a swelling track, a soft playhead blob and a tap ripple) and the picture frosts into a full-screen blur while the controls are up. Everything from 1.0.16 is unchanged, including the profile gate, the launch popup clean-up and the mirror endpoint fix."
 }

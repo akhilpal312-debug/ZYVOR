@@ -20,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -356,6 +357,8 @@ internal fun WatchScreen(
         }
     }
     var playing by remember { mutableStateOf(false) }
+    // True while the transport controls are on screen: the picture frosts behind them.
+    var controlsShown by remember { mutableStateOf(true) }
     DisposableEffect(playing, view) {
         val old = view.keepScreenOn
         if (playing && prefs.getBoolean("keepScreenOn", true)) view.keepScreenOn = true
@@ -566,7 +569,11 @@ internal fun WatchScreen(
                                     ),
                                 startPositionMs = pendingSeek,
                                 showController = false,
-                                modifier = if (resize == AspectRatioFrameLayout.RESIZE_MODE_FIT) Modifier.aspectRatio(ratio) else Modifier.fillMaxSize(),
+                                modifier = (if (resize == AspectRatioFrameLayout.RESIZE_MODE_FIT) Modifier.aspectRatio(ratio) else Modifier.fillMaxSize())
+                                    .then(
+                                        // Full-frame frosted glass while the controls are visible.
+                                        if (controlsShown && !miniMode && !pip) Modifier.blur(22.dp) else Modifier,
+                                    ),
                                 onReleasePosition = { pos, dur ->
                                     if (dur > 0) progress.save(media.resumeKey, pos, dur, resumeMedia)
                                 },
@@ -653,6 +660,7 @@ internal fun WatchScreen(
                                 onCast = { showCastSheet = true },
                                 isCasting = castState.isConnected,
                                 onLockChanged = { controlsLocked = it },
+                                onVisibilityChanged = { controlsShown = it },
                                 onPip = {
                                     if (Build.VERSION.SDK_INT >= 26) {
                                         val params =

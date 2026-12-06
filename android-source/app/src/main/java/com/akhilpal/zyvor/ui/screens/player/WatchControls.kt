@@ -3,8 +3,11 @@ package com.akhilpal.zyvor.ui.screens
 import android.content.res.Configuration
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -53,6 +56,7 @@ import androidx.media3.common.Tracks
 import androidx.media3.ui.AspectRatioFrameLayout
 import com.akhilpal.zyvor.R
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private val glass = Color(0xff15171c).copy(alpha = .58f)
@@ -274,6 +278,15 @@ internal fun ZyvorSeekBar(
 ) {
     var dragging by remember { mutableStateOf(false) }
     var dragMs by remember { mutableLongStateOf(0L) }
+    // Liquid scrub: the track swells under the finger and a soft blob trails the playhead.
+    val liquid by animateFloatAsState(
+        targetValue = if (dragging) 1f else 0f,
+        animationSpec = spring(dampingRatio = .55f, stiffness = 460f),
+        label = "Seek liquid",
+    )
+    val tapFlash = remember { Animatable(1f) }
+    var flashX by remember { mutableFloatStateOf(0f) }
+    val seekScope = rememberCoroutineScope()
 
     val activeMs = if (dragging) dragMs else position
     val playedFraction = if (duration > 0L) (activeMs.toFloat() / duration).coerceIn(0f, 1f) else 0f
@@ -291,7 +304,7 @@ internal fun ZyvorSeekBar(
     )
 
     val density = LocalDensity.current
-    val currentHeightPx = with(density) { (if (dragging) barHeight + 1.5.dp else barHeight).toPx() }
+    val currentHeightPx = with(density) { (barHeight + 2.2.dp * liquid).toPx() }
 
     val currentDuration by rememberUpdatedState(duration)
     val isSeekable by rememberUpdatedState(seekable)
@@ -308,6 +321,11 @@ internal fun ZyvorSeekBar(
                     var latest = xToMs(down.position.x)
                     dragging = true
                     dragMs = latest
+                    flashX = down.position.x
+                    seekScope.launch {
+                        tapFlash.snapTo(0f)
+                        tapFlash.animateTo(1f, tween(460))
+                    }
                     onScrubStart(latest)
                     var cancelled = false
                     try {
@@ -384,6 +402,42 @@ internal fun ZyvorSeekBar(
                 cornerRadius = corner,
             )
         }
+
+        // Liquid leading edge: a soft glow and a rounded bulge instead of a hard cut.
+        if (liquid > 0.01f && playW > 0f) {
+            val center = Offset(playW, top + currentHeightPx / 2f)
+            val halo = currentHeightPx * 3.2f
+            drawCircle(
+                brush = Brush.radialGradient(
+                    listOf(Color.White.copy(alpha = .55f * liquid), Color.Transparent),
+                    center = center,
+                    radius = halo,
+                ),
+                radius = halo,
+                center = center,
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = .92f * liquid),
+                radius = currentHeightPx * .85f,
+                center = center,
+            )
+        }
+
+        // Tap ripple: the bar answers a tap with a spreading liquid ring, then settles.
+        val flash = tapFlash.value
+        if (flash < 1f) {
+            val radius = currentHeightPx * (1.2f + 8f * flash)
+            val center = Offset(flashX.coerceIn(0f, size.width), top + currentHeightPx / 2f)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    listOf(Color.White.copy(alpha = .40f * (1f - flash)), Color.Transparent),
+                    center = center,
+                    radius = radius,
+                ),
+                radius = radius,
+                center = center,
+            )
+        }
     }
 }
 
@@ -423,6 +477,7 @@ internal fun VideoOverlay(
     onZoom: (Boolean) -> Unit = {},
     onLockChanged: (Boolean) -> Unit = {},
     portraitFullscreen: Boolean = false,
+    onVisibilityChanged: (Boolean) -> Unit = {},
 ) {
     val isPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
     var visible by remember(player) { mutableStateOf(true) }
@@ -432,6 +487,9 @@ internal fun VideoOverlay(
     var locked by remember(player, fullscreen) { mutableStateOf(false) }
 
     LaunchedEffect(locked) { onLockChanged(locked) }
+    // The player uses this to frost the picture while the controls are up.
+    val reportVisibility by rememberUpdatedState(onVisibilityChanged)
+    LaunchedEffect(visible) { reportVisibility(visible) }
 
     var tracks by remember(player) { mutableStateOf(player?.currentTracks ?: Tracks.EMPTY) }
     var trackParams by remember(player) { mutableStateOf<TrackSelectionParameters?>(player?.trackSelectionParameters) }

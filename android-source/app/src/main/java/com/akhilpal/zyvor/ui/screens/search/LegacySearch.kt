@@ -61,6 +61,7 @@ import com.akhilpal.zyvor.toJson
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 
 private data class ProviderHomeSection(
@@ -323,6 +324,14 @@ internal fun ProviderContentScreen(
 ) {
     var metadata by remember(item.provider.value, item.link) { mutableStateOf<Map<String, Any?>?>(null) }
     var error by remember(item.provider.value, item.link) { mutableStateOf("") }
+    // Home rows can be restored from the on-disk cache, so the provider object carried by the
+    // card may be stale. Resolve the live installed provider before calling its modules.
+    val liveProvider = remember(item.provider.value, item.provider.source.author) {
+        manager.repository.installedProviders().firstOrNull {
+            it.value == item.provider.value && it.source.author == item.provider.source.author
+        } ?: manager.repository.installedProviders().firstOrNull { it.value == item.provider.value }
+    }
+    val providerForCalls = liveProvider ?: item.provider
     var episodesByLink by remember(item.provider.value, item.link) { mutableStateOf(emptyMap<String, List<Map<String, Any?>>>()) }
     var metadataRequest by remember(item) { mutableIntStateOf(0) }
     var downloadTarget by remember(item) { mutableStateOf<StreamTarget?>(null) }
@@ -340,13 +349,19 @@ internal fun ProviderContentScreen(
     LaunchedEffect(item, season, episodeRequest) {
         if (season.isBlank() || season in episodesByLink) return@LaunchedEffect
         episodeError = ""
-        try {
-            val rows = manager.getEpisodes(item.provider, season)
-            episodesByLink = episodesByLink + (season to rows)
-        } catch (cancel: CancellationException) {
-            throw cancel
-        } catch (failure: Exception) {
-            episodeError = failure.localizedMessage ?: "Could not load episodes."
+        // Same quiet second attempt as the title metadata: series pages flake once, then land.
+        for (attemptIndex in 0..1) {
+            try {
+                val rows = manager.getEpisodes(providerForCalls, season)
+                episodesByLink = episodesByLink + (season to rows)
+                episodeError = ""
+                break
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (failure: Exception) {
+                episodeError = failure.localizedMessage ?: "Could not load episodes."
+                if (attemptIndex == 0) delay(900)
+            }
         }
     }
     val cards = remember(group, index, episodesByLink, metadata) {
@@ -377,15 +392,26 @@ internal fun ProviderContentScreen(
     downloadTarget?.let { target ->
         EpisodeDownloadPicker(playbackItem, target, manager) { downloadTarget = null }
     }
-    LaunchedEffect(item, metadataRequest) {
+    LaunchedEffect(item, metadataRequest, providerForCalls) {
         error = ""
-        try {
-            metadata = manager.getMeta(item.provider, item.link)
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (failure: Exception) {
-            error = failure.localizedMessage ?: "Could not load title details."
+        var lastFailure: Exception? = null
+        // One quiet retry: provider pages flake, and the second attempt usually lands.
+        for (attemptIndex in 0..1) {
+            try {
+                metadata = manager.getMeta(providerForCalls, item.link)
+                error = ""
+                return@LaunchedEffect
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (failure: Exception) {
+                lastFailure = failure
+                if (attemptIndex == 0) delay(900)
+            }
         }
+        error = lastFailure?.localizedMessage ?: "Could not load title details."
+        // Never dead-end on a blank "Retry" screen: keep the page with the artwork and title the
+        // catalogue already gave us and offer the retry inline.
+        metadata = item.post
     }
     val providerName = item.provider.displayName.ifBlank { item.provider.value }
     val detailsFailure = if (error.contains("no seasons", ignoreCase = true)) {

@@ -244,41 +244,87 @@ internal fun ZyvorProfileGate(
     onSelect: (ZyvorProfile) -> Unit,
     onAdd: () -> Unit,
     onManage: () -> Unit,
+    artworks: List<String> = emptyList(),
 ) {
-    Box(
+    val banners = remember(artworks) { artworks.filter { it.isNotBlank() }.distinct().take(10) }
+    var banner by remember { mutableIntStateOf(0) }
+    // Real catalogue artwork rotates behind the chooser so the gate already feels like content.
+    LaunchedEffect(banners) {
+        if (banners.size <= 1) return@LaunchedEffect
+        while (true) {
+            delay(6000)
+            banner = (banner + 1) % banners.size
+        }
+    }
+    Column(
         Modifier
             .fillMaxSize()
             .background(Color.Black)
             .statusBarsPadding()
             .navigationBarsPadding(),
-        contentAlignment = Alignment.Center,
     ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(272.dp),
+        ) {
+            Crossfade(targetState = banner, animationSpec = tween(1200), label = "gate banner") { current ->
+                val artwork = banners.getOrNull(current).orEmpty()
+                if (artwork.isNotBlank()) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current).data(artwork).crossfade(true).build(),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                    )
+                } else {
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            Brush.verticalGradient(listOf(Color(0xFF241016), Color(0xFF0A0406))),
+                        ),
+                    )
+                }
+            }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = .20f),
+                            .60f to Color.Black.copy(alpha = .55f),
+                            1f to Color.Black,
+                        ),
+                    ),
+            )
+            Text(
+                "ZYVOR",
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 14.dp),
+                color = Color.White.copy(alpha = .62f),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 6.sp,
+            )
+        }
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 26.dp, vertical = 30.dp),
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            contentPadding = PaddingValues(horizontal = 26.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(18.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(
-                    Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        "ZYVOR",
-                        color = Color.White.copy(alpha = .55f),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 6.sp,
-                    )
-                    Text(
                         "Who's watching?",
                         color = Color.White,
-                        fontSize = 27.sp,
+                        fontSize = 26.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-0.5).sp,
-                        modifier = Modifier.padding(top = 12.dp),
                     )
                     Text(
                         "Pick a profile to load its library, history and player settings.",

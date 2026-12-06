@@ -3,6 +3,12 @@ package com.akhilpal.zyvor.ui.screens
 import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.draw.alpha
@@ -313,6 +319,12 @@ fun ZyvorApp() {
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
                 if (selected == null && selectedProviderContent == null && !searchKeyboardVisible && !searchOpen && moreRoute == null) {
+                    // Slides away while the list scrolls down, snaps back on the first upward scroll.
+                    AnimatedVisibility(
+                        visible = !ZyvorNavBar.hidden,
+                        enter = slideInVertically(animationSpec = tween(180)) { it } + fadeIn(tween(140)),
+                        exit = slideOutVertically(animationSpec = tween(220)) { it } + fadeOut(tween(150)),
+                    ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -334,6 +346,7 @@ fun ZyvorApp() {
                                 collection = null
                                 providerManagerPage = false
                                 moreRoute = null
+                                ZyvorNavBar.hidden = false
                                 if (destination == "Search") {
                                     searchReturn = false
                                     searchOpen = true
@@ -344,6 +357,7 @@ fun ZyvorApp() {
                                 }
                             },
                         )
+                    }
                     }
                 }
             },
@@ -630,6 +644,7 @@ fun ZyvorApp() {
         ZyvorProfileGate(
             profiles = profiles,
             activeId = activeProfileId,
+            artworks = profileArtworks,
             onSelect = { profile ->
                 ZyvorProfiles.setActive(profile.id)
                 profileGateOpen = false

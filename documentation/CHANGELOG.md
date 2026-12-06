@@ -3,6 +3,32 @@
 All notable changes to ZYVOR. Format loosely follows Keep a Changelog; versions follow the Android
 `versionCode` ordering.
 
+## [1.0.17] — 2026-12-06 · versionCode 18
+
+Same application ID and signing key, installs over 1.0.0–1.0.16.
+
+### Added
+- **Scroll-aware bottom bar.** The navigation pill drops out of the way while the catalogue is
+  scrolled down and comes straight back the first time the list is scrolled up.
+- **Swipe between tabs.** Dragging the navigation pill sideways walks Home, Anime, Search and
+  More, and the selection capsule stretches toward the finger while it moves.
+- **Rotating banners on the profile gate.** The “Who’s watching?” screen now opens with real
+  catalogue artwork cycling above the chooser, and the profile rows sit below it.
+- **Fresh titles each launch.** The hero deck and every card row are reordered per app launch so
+  the same posters are not always in front.
+- **Liquid seek bar and frosted player.** The timeline swells under the finger, trails a soft
+  playhead blob and answers a tap with a spreading ripple; the video frosts into a full-screen
+  blur while the transport controls are visible.
+- **Decorative wordmark.** The header shows the app name in the ZYVOR display lettering instead
+  of the square logo image.
+
+### Changed
+- **Title pages no longer dead-end.** Opening a title from the home hero banner retries metadata
+  once quietly and, if the provider still fails, keeps the artwork, title and retry action on the
+  details page instead of replacing the screen with a Retry error.
+- **Duplicate search removed.** The header’s search button is gone because Search already lives in
+  the bottom bar.
+
 ## [1.0.16] — 2026-12-06 · versionCode 17
 
 Same application ID and signing key, installs over 1.0.0–1.0.15.
