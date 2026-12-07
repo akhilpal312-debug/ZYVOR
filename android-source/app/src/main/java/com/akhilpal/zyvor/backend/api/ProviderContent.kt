@@ -19,7 +19,9 @@ internal class ProviderWatchlistStore(context: Context) {
 
     fun all(): List<ProviderContentRef> = runCatching {
         val items = JSONArray(prefs.getString(KEY_ITEMS, "[]"))
-        (0 until items.length()).mapNotNull { index -> items.optJSONObject(index)?.toContentRef() }
+        (0 until items.length())
+            .mapNotNull { index -> items.optJSONObject(index)?.toContentRef() }
+            .filterNot { ContentSafety.isBlockedPost(it.post) }
     }.getOrDefault(emptyList())
 
     fun toggle(item: ProviderContentRef): List<ProviderContentRef> {

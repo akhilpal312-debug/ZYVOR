@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.akhilpal.zyvor.ContentSafety
 import com.akhilpal.zyvor.ContinueWatchingEntry
 import com.akhilpal.zyvor.R
 import com.akhilpal.zyvor.ResumeMedia
@@ -33,7 +34,10 @@ internal fun ContinueWatchingShelf(
     onResume: (ContinueWatchingEntry) -> Unit,
     onRemove: (ContinueWatchingEntry) -> Unit,
 ) {
-    if (entries.isEmpty()) return
+    val visible = remember(entries) {
+        entries.filterNot { ContentSafety.isBlockedText(it.media.title, it.media.artwork) }
+    }
+    if (visible.isEmpty()) return
     var removing by remember { mutableStateOf<ContinueWatchingEntry?>(null) }
     Column(Modifier.padding(top = 18.dp, bottom = 4.dp)) {
         Text(
@@ -45,7 +49,7 @@ internal fun ContinueWatchingShelf(
             contentPadding = PaddingValues(horizontal = 18.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(entries, key = { it.resumeKey }) { entry ->
+            items(visible, key = { it.resumeKey }) { entry ->
                 ContinueWatchingCard(entry, onResume = { onResume(entry) }, onRemove = { removing = entry })
             }
         }

@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import com.akhilpal.zyvor.ContentSafety
 import com.akhilpal.zyvor.NativeProviderManager
 import com.akhilpal.zyvor.ProviderContentRef
 import com.akhilpal.zyvor.ProviderExtension
@@ -266,13 +267,13 @@ private fun readGroupCache(context: Context, provider: ProviderExtension): Provi
         val posts = item.optJSONArray("posts") ?: JSONArray()
         val cached = (0 until posts.length()).mapNotNull { postIndex ->
             posts.optJSONObject(postIndex)?.toContentRef()?.copy(provider = provider)
-        }
+        }.filterNot { ContentSafety.isBlockedPost(it.post) }
         ProviderCatalogRow(
             title = item.optString("title", "Movies"),
             filter = item.optString("filter"),
             posts = cached,
         )
-    }
+    }.filterNot { ContentSafety.isBlockedText(it.title, it.filter) }
     if (rows.isEmpty()) null else ProviderHomeGroup(provider, rows, "", false)
 }.getOrNull()
 

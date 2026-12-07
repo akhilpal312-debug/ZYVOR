@@ -21,20 +21,28 @@ internal class NativeProviderManager(
     suspend fun getCatalog(provider: ProviderExtension): List<Map<String, Any?>> {
         val code = module(provider, "catalog") ?: return emptyList()
         val result = call(provider, code, null, emptyMap()) as? Map<*, *> ?: return emptyList()
-        return (result["catalog"] as? List<*>)?.mapNotNull { it.asProviderObject() }.orEmpty()
+        return ContentSafety.visibleCatalog(
+            (result["catalog"] as? List<*>)?.mapNotNull { it.asProviderObject() }.orEmpty(),
+        )
     }
 
     suspend fun getGenres(provider: ProviderExtension): List<Map<String, Any?>> {
         val code = module(provider, "catalog") ?: return emptyList()
         val result = call(provider, code, null, emptyMap()) as? Map<*, *> ?: return emptyList()
-        return (result["genres"] as? List<*>)?.mapNotNull { it.asProviderObject() }.orEmpty()
+        return ContentSafety.visibleGenres(
+            (result["genres"] as? List<*>)?.mapNotNull { it.asProviderObject() }.orEmpty(),
+        )
     }
 
     suspend fun getPosts(provider: ProviderExtension, filter: String = "", page: Int = 1): List<Map<String, Any?>> =
-        callArray(provider, "posts", "getPosts", mapOf("filter" to filter, "page" to page, "providerValue" to provider.value))
+        ContentSafety.visiblePosts(
+            callArray(provider, "posts", "getPosts", mapOf("filter" to filter, "page" to page, "providerValue" to provider.value)),
+        )
 
     suspend fun getSearchPosts(provider: ProviderExtension, query: String, page: Int = 1): List<Map<String, Any?>> =
-        callArray(provider, "posts", "getSearchPosts", mapOf("searchQuery" to query, "page" to page, "providerValue" to provider.value))
+        ContentSafety.visiblePosts(
+            callArray(provider, "posts", "getSearchPosts", mapOf("searchQuery" to query, "page" to page, "providerValue" to provider.value)),
+        )
 
     suspend fun getMeta(provider: ProviderExtension, link: String): Map<String, Any?> {
         val code = module(provider, "meta") ?: error("No metadata module is installed for ${provider.displayName}.")

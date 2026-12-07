@@ -1,6 +1,6 @@
 {
-  "versionCode": 19,
-  "versionName": "1.0.18",
-  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.18.apk",
-  "notes": "ZYVOR 1.0.18 is an ad-free build. The advertising integration is gone: no sponsored card in the Home feed, and no ad anywhere in the app — the player, details pages, search, anime browsing and downloads are untouched. Everything from 1.0.17 is unchanged, including the scroll-aware navigation pill with swipe between tabs, the rotating banners on the profile gate, fresh titles on each launch, the liquid seek bar and frosted player, and the decorative ZYVOR wordmark."
+  "versionCode": 20,
+  "versionName": "1.0.19",
+  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.19.apk",
+  "notes": "ZYVOR 1.0.19 keeps adult content off the screen. Titles, posters, genre names, catalog rows, search results, cached home rows, Cinemeta catalog movies, saved watchlist entries and Continue watching are all filtered before they render, so a provider can no longer put pornographic material on Home, Anime, Search, a provider collection or the watchlist. Everything from 1.0.18 is unchanged, including the ad-free build, the scroll-aware navigation pill, rotating banners and the liquid player."
 }

@@ -77,7 +77,7 @@ private val ANIME_KEYWORDS = listOf("anime", "animation", "animated", "otaku", "
 private val ANIME_GENRES = listOf(
     "anime", "animation", "action", "adventure", "comedy", "drama", "fantasy", "horror", "isekai",
     "mecha", "music", "mystery", "romance", "school", "sci-fi", "seinen", "shoujo", "shounen",
-    "slice of life", "sports", "supernatural", "thriller", "josei", "ecchi", "harem", "historical",
+    "slice of life", "sports", "supernatural", "thriller", "josei", "harem", "historical",
     "magic", "martial arts", "psychological", "military", "space", "demons", "kids", "family",
 )
 

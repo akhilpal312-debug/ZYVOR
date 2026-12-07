@@ -3,6 +3,21 @@
 All notable changes to ZYVOR. Format loosely follows Keep a Changelog; versions follow the Android
 `versionCode` ordering.
 
+## [1.0.19] — 2026-12-07 · versionCode 20
+
+Same application ID and signing key, installs over 1.0.0–1.0.18.
+
+### Added
+- **Adult content guard.** Provider titles, posters, genre names, catalog filters, search results,
+  cached home rows, catalog movies, saved watchlist entries and Continue watching are checked
+  before they reach a screen. Adult/pornographic phrases, adult site links and adult genre labels
+  are dropped, so no provider can place that material on Home, Anime, Search, a provider
+  collection or the watchlist.
+
+### Unchanged
+- Home layout, search, details, player, profiles, downloads and providers are otherwise exactly
+  as they were in 1.0.18.
+
 ## [1.0.18] — 2026-12-07 · versionCode 19
 
 Same application ID and signing key, installs over 1.0.0–1.0.17.

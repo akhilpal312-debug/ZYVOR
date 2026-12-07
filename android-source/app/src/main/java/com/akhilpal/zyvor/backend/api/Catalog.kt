@@ -40,7 +40,7 @@ internal suspend fun fetchPopular():List<Movie> = withContext(Dispatchers.IO) {
             val background=item.optString("background").takeIf{it.isNotBlank()&&it!="null"}?:poster
             val rating=item.optDouble("imdbRating",0.0)
             Movie(item.optString("id",i.toString()),item.optString("name","Untitled"),poster,background,item.optString("description").takeUnless{it=="null"}.orEmpty(),"%.1f".format(rating))
-        } }
+        } }.filterNot(ContentSafety::isBlockedMovie)
     } finally { connection.disconnect() }
 }
 
@@ -103,6 +103,7 @@ private suspend fun catalogMovies(catalogType: String, filters: String): List<Mo
             )
         }
     }.filter { it.id.isNotBlank() && it.title.isNotBlank() }.distinctBy { it.id }
+        .filterNot(ContentSafety::isBlockedMovie)
 }
 
 internal suspend fun fetchJson(address: String): JSONObject = withContext(Dispatchers.IO) { JSONObject(fetchJsonText(address)) }
