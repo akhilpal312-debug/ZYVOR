@@ -3,6 +3,21 @@
 All notable changes to ZYVOR. Format loosely follows Keep a Changelog; versions follow the Android
 `versionCode` ordering.
 
+## [1.0.18] — 2026-12-07 · versionCode 19
+
+Same application ID and signing key, installs over 1.0.0–1.0.17.
+
+### Removed
+- **Advertising.** The AdMob Native Advanced integration (native card, consent flow, ad store, ad
+  layout and drawables, ad SDK dependencies, `AD_ID` permission and AdMob manifest metadata) has
+  been taken out of the app. ZYVOR shows no ads anywhere — no sponsored card in the Home feed, and
+  no ad in the player, details pages, search, anime browsing or downloads.
+- The Settings → Preferences → Privacy group is gone with it; nothing else in the screen changed.
+
+### Unchanged
+- Home, search, details, player, profiles, downloads, watchlist, providers and history are exactly
+  as they were in 1.0.17.
+
 ## [1.0.17] — 2026-12-06 · versionCode 18
 
 Same application ID and signing key, installs over 1.0.0–1.0.16.
