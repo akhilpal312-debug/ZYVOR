@@ -119,7 +119,9 @@ class NativeProviderRepository(context: Context) {
         ?: DEFAULT_SOURCE.copy(isDefault = true)
     }
 
-    fun installedProviders(): List<ProviderExtension> = synchronized(lock) { readInstalled() }
+    fun installedProviders(): List<ProviderExtension> = synchronized(lock) {
+        readInstalled().filterNot(::isBlockedProvider)
+    }
 
     suspend fun providers(source: ProviderSource = defaultSource(), force: Boolean = false): List<ProviderExtension> =
         fetchManifest(source, force)
@@ -356,6 +358,7 @@ class NativeProviderRepository(context: Context) {
     }
 
     private fun validateProvider(provider: ProviderExtension, allowDisabled: Boolean) {
+        require(!isBlockedProvider(provider)) { "${provider.displayName} is blocked in this build." }
         require(provider.value.matches(Regex("[A-Za-z0-9_-][A-Za-z0-9._-]{0,119}"))) { "Provider ID contains unsupported characters." }
         require(provider.source.url.startsWith("https://")) { "Provider sources must use HTTPS." }
         require(provider.displayName.isNotBlank()) { "Provider name is missing." }
@@ -386,8 +389,21 @@ class NativeProviderRepository(context: Context) {
             version = version,
             icon = json.optString("icon").takeUnless { it == "null" } ?: "",
             type = json.optString("type", "global").takeUnless { it == "null" } ?: "global",
-            disabled = json.optBoolean("disabled", false),
+            // Blocked providers stay in the list only as disabled entries: they cannot be turned
+            // on, installed or updated, and an already installed copy is dropped from use.
+            disabled = json.optBoolean("disabled", false) || isBlockedProvider(value, name),
         )
+    }
+
+    /** Providers this build never runs, whatever source they come from. */
+    private fun isBlockedProvider(provider: ProviderExtension): Boolean =
+        isBlockedProvider(provider.value, provider.displayName)
+
+    private fun isBlockedProvider(value: String, displayName: String): Boolean {
+        val id = value.lowercase()
+        val name = displayName.lowercase().replace(" ", "")
+        return BLOCKED_PROVIDER_IDS.any { id == it || id.startsWith(it) } ||
+            BLOCKED_PROVIDER_IDS.any { name == it || name.startsWith(it) }
     }
 
     private fun parseManifestCache(serialized: String): Pair<Long, List<ProviderExtension>>? = runCatching {
@@ -587,6 +603,8 @@ class NativeProviderRepository(context: Context) {
         private val OPTIONAL_MODULES = listOf("episodes")
         private const val DEFAULT_REPO = "airflix-providers"
         private const val RETIRED_BUNDLE_VERSION = "2.27"
+        /** Adult providers: never enabled, installed or shown as usable. */
+        private val BLOCKED_PROVIDER_IDS = setOf("missav")
         private const val BUILTIN_PROVIDER_VALUE = "airflix"
         val DEFAULT_SOURCE = ProviderSource(
             author = "Zenda-Cross",

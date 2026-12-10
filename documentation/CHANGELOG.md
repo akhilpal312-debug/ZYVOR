@@ -3,6 +3,25 @@
 All notable changes to ZYVOR. Format loosely follows Keep a Changelog; versions follow the Android
 `versionCode` ordering.
 
+## [1.0.20] — 2026-12-10 · versionCode 21
+
+Same application ID and signing key, installs over 1.0.0–1.0.19.
+
+### Fixed
+- **NetflixMirror and PrimeMirror returned no titles.** Two causes: the app cancelled every
+  provider verification request silently, so the Cloudflare check the mirror modules need could
+  never finish, and an older build had stored a mirror `baseUrlOverride` that pointed at a domain
+  Cloudflare now blocks, which also overrode the modules' own address discovery. The verification
+  browser now opens in the app and can be dismissed, the stale stored address is removed once and
+  the mirror modules resolve a working domain again.
+- Mirror calls no longer wait for a base-URL network lookup before every provider request, so
+  titles load without that extra delay.
+
+### Added
+- **MissAV is disabled.** The adult provider is forced off in every provider source: it cannot be
+  enabled, installed or updated, and an already installed copy is dropped from use.
+- **Orion Store link** in the README and in More ▸ About.
+
 ## [1.0.19] — 2026-12-07 · versionCode 20
 
 Same application ID and signing key, installs over 1.0.0–1.0.18.

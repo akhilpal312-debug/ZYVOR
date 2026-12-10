@@ -348,11 +348,14 @@ internal fun ZyvorProfileGate(
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { AddProfileTile(onAdd) }
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Row(
+                Column(
                     Modifier.fillMaxWidth().padding(top = 14.dp),
-                    horizontalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    ProfileTextAction("Manage Profiles", onManage)
+                    Row(horizontalArrangement = Arrangement.Center) {
+                        ProfileTextAction("Manage Profiles", onManage)
+                    }
                 }
             }
         }

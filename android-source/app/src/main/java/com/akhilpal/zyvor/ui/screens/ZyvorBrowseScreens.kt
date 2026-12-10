@@ -626,6 +626,7 @@ internal fun AboutZyvorScreen(
                     InfoRow("Akhil Pal", "Creator and maintainer")
                     ActionRow("GitHub", "github.com/akhilpal312-debug") { open(context.getString(R.string.developer_github)) }
                     ActionRow("Instagram", "@iamakhil_yt") { open(context.getString(R.string.developer_instagram)) }
+                    ActionRow("Orion Store", "Check out ZYVOR on Orion Store") { open("https://rookieenough.github.io/Orion-Data/app/?id=zyvor") }
                 }
             }
             item { Spacer(Modifier.height(14.dp)) }

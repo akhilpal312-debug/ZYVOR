@@ -1,6 +1,6 @@
 {
-  "versionCode": 20,
-  "versionName": "1.0.19",
-  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.19.apk",
-  "notes": "ZYVOR 1.0.19 keeps adult content off the screen. Titles, posters, genre names, catalog rows, search results, cached home rows, Cinemeta catalog movies, saved watchlist entries and Continue watching are all filtered before they render, so a provider can no longer put pornographic material on Home, Anime, Search, a provider collection or the watchlist. Everything from 1.0.18 is unchanged, including the ad-free build, the scroll-aware navigation pill, rotating banners and the liquid player."
+  "versionCode": 21,
+  "versionName": "1.0.20",
+  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.20.apk",
+  "notes": "ZYVOR 1.0.20 fixes NetflixMirror and PrimeMirror, which returned no titles. The in-app verification browser now opens so the mirror check can finish, and an old stored mirror address that Cloudflare blocks is removed. Mirror titles also load faster. MissAV is disabled in every provider source: it cannot be enabled, installed or updated. The README and More > About now link to the Orion Store listing. Everything from 1.0.19 is unchanged, including the adult content guard."
 }

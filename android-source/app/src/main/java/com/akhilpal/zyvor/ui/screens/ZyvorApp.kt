@@ -156,13 +156,6 @@ fun ZyvorApp() {
     DisposableEffect(providerRuntime) {
         onDispose { providerRuntime.destroy() }
     }
-    // Providers used to open a full-screen verification browser on their own, which looked
-    // like an unexplained page taking over the app. Those requests are cancelled silently
-    // now: a provider that insists on a human check simply stays unavailable.
-    val pendingProviderChallenge by providerRuntime.activeChallenge.collectAsState()
-    LaunchedEffect(pendingProviderChallenge) {
-        if (pendingProviderChallenge != null) providerRuntime.cancelChallenge()
-    }
     LaunchedEffect(providerManager, providerInitAttempt) {
         providerLoadError = null
         try {
@@ -727,6 +720,13 @@ fun ZyvorApp() {
             text = { Text(message) },
             confirmButton = { TextButton(onClick = { updateCheckResult = null }) { Text("Close") } },
         )
+    }
+    // A provider that needs a human verification check shows the in-app browser instead of
+    // failing: the mirror providers cannot return a single title without their Cloudflare
+    // cookie, and silently cancelling the check kept them permanently empty. The dialog can
+    // always be dismissed, and nothing opens during the splash or the profile gate.
+    if (!showSplash && !profileGateOpen) {
+        ProviderChallengeDialog(providerRuntime)
     }
     if (ratingPrompt && !showSplash) {
         ZyvorRatingDialog(

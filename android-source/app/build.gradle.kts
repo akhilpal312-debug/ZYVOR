@@ -31,8 +31,8 @@ android {
         applicationId = "com.akhilpal.zyvor"
         minSdk = 24
         targetSdk = 35
-        versionCode = 20
-        versionName = "1.0.19"
+        versionCode = 21
+        versionName = "1.0.20"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resourceConfigurations += listOf("en")
         // TMDB metadata key. Not stored in source: it comes from keystore.properties
@@ -91,6 +91,10 @@ android {
     lint {
         abortOnError = false
     }
+    testOptions {
+        // Plain JVM unit tests (no Robolectric): android.net.Uri returns null instead of throwing.
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {
@@ -115,4 +119,6 @@ dependencies {
     implementation("org.libtorrent4j:libtorrent4j:2.1.0-39")
     implementation("org.libtorrent4j:libtorrent4j-android-arm64:2.1.0-39")
     implementation("org.libtorrent4j:libtorrent4j-android-x86_64:2.1.0-39")
+
+    testImplementation("junit:junit:4.13.2")
 }

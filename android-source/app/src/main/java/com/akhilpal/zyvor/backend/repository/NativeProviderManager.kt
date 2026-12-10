@@ -16,6 +16,7 @@ internal class NativeProviderManager(
 
     suspend fun initialize() {
         repository.initialize()
+        runCatching { clearStaleMirrorBaseUrls() }
     }
 
     suspend fun getCatalog(provider: ProviderExtension): List<Map<String, Any?>> {
@@ -168,7 +169,6 @@ internal class NativeProviderManager(
             runCatching { JSONObject(raw).toProviderMap() }.getOrNull()
         }.orEmpty()
         val result = try {
-            applyMirrorBaseUrl(provider)
             runtime.invoke(
                 moduleCode = code,
                 providerValue = provider.value,
@@ -189,26 +189,37 @@ internal class NativeProviderManager(
     private suspend fun module(provider: ProviderExtension, name: String): String? = repository.module(provider, name)
 
     /**
-     * The mirror providers (PrimeMirror, NetflixMirror, DisneyMirror) ship a hardcoded endpoint that
-     * upstream rotates without notice, so they fail as soon as the old domain stops serving. Their own
-     * supported override key is `baseUrlOverride` in the provider key-value store, which the desktop
-     * client normally fills from a settings screen. ZYVOR resolves it from the provider URL
-     * configuration it already downloads and writes it once, leaving a user value untouched.
+     * The mirror providers (PrimeMirror, NetflixMirror, DisneyMirror) find their own address now:
+     * the modules try their built-in domain, then own discovery domains, then ask the user for a
+     * Cloudflare check. An older ZYVOR build seeded their `baseUrlOverride` from urls.json, and that
+     * stored value wins over the module's discovery — so a domain that Cloudflare later blocked kept
+     * every mirror empty. This removes that seeded value once (a value the user typed is kept) and
+     * clears the module's own cached address, so the next call resolves a working domain again.
+     * It runs once per launch instead of on every provider call.
      */
-    private suspend fun applyMirrorBaseUrl(provider: ProviderExtension) {
-        if (provider.value.lowercase() !in MIRROR_FAMILY) return
-        val sessionKey = "provider:${provider.source.url}:${provider.value}"
-        val prefs = appContext.getSharedPreferences(
-            "provider-kv-" + sha256(sessionKey).take(32),
-            Context.MODE_PRIVATE,
-        )
-        val stored = prefs.getString(BASE_URL_KEY, null)
-            ?.let { raw -> runCatching { JSONObject(raw).optString("value") }.getOrNull() }
-        if (!stored.isNullOrBlank()) return
-        val resolved = runCatching { runtime.resolveBaseUrl(provider.value) }.getOrNull()
-        if (resolved.isNullOrBlank()) return
-        runCatching {
-            prefs.edit().putString(BASE_URL_KEY, JSONObject().put("value", resolved).toString()).apply()
+    private suspend fun clearStaleMirrorBaseUrls() {
+        for (provider in repository.installedProviders()) {
+            if (provider.value.lowercase() !in MIRROR_FAMILY) continue
+            val sessionKey = "provider:${provider.source.url}:${provider.value}"
+            val prefs = appContext.getSharedPreferences(
+                "provider-kv-" + sha256(sessionKey).take(32),
+                Context.MODE_PRIVATE,
+            )
+            val seeded = runCatching { runtime.resolveBaseUrl(provider.value) }.getOrNull().orEmpty()
+            val stored = prefs.getString(BASE_URL_KEY, null)
+                ?.let { raw -> runCatching { JSONObject(raw).optString("value") }.getOrNull() }
+                ?.trim()
+            val editor = prefs.edit()
+            var changed = false
+            if (!stored.isNullOrBlank() && (seeded.isBlank() || stored.trimEnd('/') == seeded.trimEnd('/'))) {
+                editor.remove(BASE_URL_KEY)
+                changed = true
+            }
+            if (prefs.contains(MIRROR_CACHE_KEY)) {
+                editor.remove(MIRROR_CACHE_KEY)
+                changed = true
+            }
+            if (changed) editor.commit()
         }
     }
 
@@ -219,6 +230,7 @@ internal class NativeProviderManager(
 
     companion object {
         private const val BASE_URL_KEY = "value:baseUrlOverride"
+        private const val MIRROR_CACHE_KEY = "value:netmirror_base_url"
         private val MIRROR_FAMILY = setOf("primemirror", "netflixmirror", "disneymirror")
         private val commonHeaders = mapOf(
             "User-Agent" to "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",

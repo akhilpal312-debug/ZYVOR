@@ -17,6 +17,7 @@ new identity, a new interface, a new search engine and a hardened release config
 | Language | Kotlin 2.2 · Jetpack Compose |
 | Player | AndroidX Media3 (ExoPlayer) 1.5.1 |
 | Developer | Akhil Pal — [GitHub](https://github.com/akhilpal312-debug) · [Instagram](https://www.instagram.com/iamakhil_yt/) |
+| Orion Store | [Check out ZYVOR on Orion Store](https://rookieenough.github.io/Orion-Data/app/?id=zyvor) |
 
 ---
 
