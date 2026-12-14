@@ -208,8 +208,7 @@ internal fun LiquidHomeScreen(
     onOpenMenu: () -> Unit,
     onOpenCast: () -> Unit,
     isCasting: Boolean,
-    profile: com.akhilpal.zyvor.ZyvorProfile? = null,
-    onOpenProfiles: () -> Unit = {},
+    onOpenSupport: () -> Unit = {},
 ) {
     val light = isZyvorLightMode
     val skin = liquidSkin(light)
@@ -302,9 +301,7 @@ internal fun LiquidHomeScreen(
                 onSearch = onOpenSearch,
                 onNotifications = onOpenNotifications,
                 onCast = onOpenCast,
-                isCasting = isCasting,
-                profile = profile,
-                onOpenProfiles = onOpenProfiles,
+                onOpenSupport = onOpenSupport,
             )
             LiquidCategoryRail(
                 skin = skin,
@@ -459,9 +456,7 @@ private fun LiquidHeader(
     onSearch: () -> Unit,
     onNotifications: () -> Unit,
     onCast: () -> Unit,
-    isCasting: Boolean,
-    profile: com.akhilpal.zyvor.ZyvorProfile? = null,
-    onOpenProfiles: () -> Unit = {},
+    onOpenSupport: () -> Unit = {},
 ) {
     Row(
         Modifier
@@ -485,22 +480,8 @@ private fun LiquidHeader(
             letterSpacing = 1.5.sp,
             maxLines = 1,
         )
-        if (isCasting) {
-            LiquidGlassCircle(
-                size = 44.dp,
-                onClick = onCast,
-                contentDescription = "Cast controller",
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_cast),
-                    null,
-                    Modifier.size(19.dp),
-                    tint = LiquidPink,
-                )
-            }
-            Spacer(Modifier.width(10.dp))
-        }
-        // Search lives in the bottom bar, so the header carries no second search button.
+        // Only two actions live in the header: notifications and the support heart.
+        // Search stays in the bottom bar and cast stays in the source drawer.
         LiquidGlassCircle(size = 44.dp, onClick = onNotifications, contentDescription = "Notifications") {
             Icon(
                 painterResource(R.drawable.ic_settings_notifications),
@@ -510,14 +491,13 @@ private fun LiquidHeader(
             )
         }
         Spacer(Modifier.width(10.dp))
-        Box(
-            Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .pressAction(onClick = onOpenProfiles),
-            contentAlignment = Alignment.Center,
-        ) {
-            ProfileAvatar(profile, 40.dp)
+        LiquidGlassCircle(size = 44.dp, onClick = onOpenSupport, contentDescription = "Support ZYVOR") {
+            Icon(
+                painterResource(R.drawable.ic_donate),
+                null,
+                Modifier.size(20.dp),
+                tint = LiquidPink,
+            )
         }
     }
 }

@@ -62,8 +62,7 @@ internal fun ProviderAggregateHomeScreen(
     continueWatching: (@Composable () -> Unit)? = null,
     dynamicHomeScreen: Boolean = true,
     onHeroArtwork: ((String) -> Unit)? = null,
-    profile: com.akhilpal.zyvor.ZyvorProfile? = null,
-    onOpenProfiles: () -> Unit = {},
+    onOpenSupport: () -> Unit = {},
     onOpenSearch: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
     onOpenMenu: () -> Unit = {},
@@ -202,8 +201,7 @@ internal fun ProviderAggregateHomeScreen(
         onOpenMenu = onOpenMenu,
         onOpenCast = onOpenCast,
         isCasting = isCasting,
-        profile = profile,
-        onOpenProfiles = onOpenProfiles,
+        onOpenSupport = onOpenSupport,
     )
 }
 

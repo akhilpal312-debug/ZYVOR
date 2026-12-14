@@ -31,6 +31,15 @@
         android:usesCleartextTraffic="false"
         android:theme="@style/Theme.Zyvor">
         <meta-data android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME" android:value="com.akhilpal.zyvor.ZyvorCastOptionsProvider" />
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.supportfiles"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/support_file_paths" />
+        </provider>
         <service android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync" tools:node="merge" />
         <service android:name=".NativePlaybackService" android:exported="true" android:foregroundServiceType="mediaPlayback">

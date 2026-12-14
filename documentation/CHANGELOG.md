@@ -3,6 +3,32 @@
 All notable changes to ZYVOR. Format loosely follows Keep a Changelog; versions follow the Android
 `versionCode` ordering.
 
+## [1.0.21] — 2026-12-14 · versionCode 22
+
+Same application ID and signing key, installs over 1.0.0–1.0.20.
+
+### Added
+- **Support ZYVOR.** A new heart action in the Home top bar opens a premium Donate screen with an
+  animated pleading emoji, rotates gentle support messages, shows the developer's UPI QR under
+  **Scan to Support**, and can save or share the QR image. The QR is bundled in the APK, so it works
+  offline; when the image is absent the screen explains that it is missing instead of showing a
+  broken image. ZYVOR never claims that a payment succeeded.
+- **First-install and update support card.** The support card appears once after the home screen is
+  ready on a fresh install and once after each app update. The shown `versionCode` is stored in the
+  existing preference system, so the card does not return on later launches. It can be dismissed at
+  any time.
+- Animated emoji from Noto Animated Emoji (CC BY 4.0), bundled under `res/raw` with the license and
+  attribution files in `app/src/main/assets/support-licenses/`.
+
+### Changed
+- The Home top bar now carries only the notification and support actions. The profile avatar and the
+  profile selection gate were removed from the Home design; stored profiles, watchlists and history
+  stay untouched, so existing data is kept.
+
+### Unchanged
+- Player, providers, provider installation, database, search, downloads and navigation are as they
+  were in 1.0.20.
+
 ## [1.0.20] — 2026-12-10 · versionCode 21
 
 Same application ID and signing key, installs over 1.0.0–1.0.19.

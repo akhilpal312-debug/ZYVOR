@@ -32,8 +32,8 @@ import com.akhilpal.zyvor.BuildConfig
 import com.akhilpal.zyvor.Movie
 import com.akhilpal.zyvor.ContinueWatchingEntry
 import com.akhilpal.zyvor.PlaybackProgress
-import com.akhilpal.zyvor.ZyvorProfile
 import com.akhilpal.zyvor.ZyvorProfiles
+import com.akhilpal.zyvor.SupportPreferences
 import com.akhilpal.zyvor.NativeProviderManager
 import com.akhilpal.zyvor.NativeProviderRepository
 import com.akhilpal.zyvor.ProviderRuntime
@@ -58,9 +58,7 @@ fun ZyvorApp() {
     // Profiles resolve the preference file used by every per-profile store, so they must be
     // ready before those stores are constructed.
     remember(context) { ZyvorProfiles.initialize(context) }
-    val profiles by ZyvorProfiles.profiles.collectAsState()
     val activeProfileId by ZyvorProfiles.activeId.collectAsState()
-    val activeProfile = profiles.firstOrNull { it.id == activeProfileId } ?: profiles.firstOrNull()
     val providerRepository = remember(context) { NativeProviderRepository(context) }
     val providerRuntime = remember(context) { ProviderRuntime() }
     val providerManager = remember(context) { NativeProviderManager(context, providerRepository, providerRuntime) }
@@ -112,10 +110,9 @@ fun ZyvorApp() {
     var searchReturn by remember { mutableStateOf(false) }
     var moreRoute by rememberSaveable { mutableStateOf<String?>(null) }
     var userName by remember { mutableStateOf(prefs.getString("userName", "").orEmpty()) }
-    var profilesOpen by rememberSaveable { mutableStateOf(false) }
-    var profileEditorOpen by rememberSaveable { mutableStateOf(false) }
-    var profileManagerOpen by rememberSaveable { mutableStateOf(false) }
-    var profileBeingEdited by remember { mutableStateOf<ZyvorProfile?>(null) }
+    val supportPreferences = remember(context) { SupportPreferences(context) }
+    var supportOpen by rememberSaveable { mutableStateOf(false) }
+    var supportPrompt by rememberSaveable { mutableStateOf(false) }
     var artworkPool by remember { mutableStateOf(emptyList<String>()) }
     // Null means every installed provider contributes to Home; a value filters to one source.
     var homeFocus by rememberSaveable { mutableStateOf<String?>(null) }
@@ -131,8 +128,6 @@ fun ZyvorApp() {
         // interrupts the viewer with a rating prompt on its own.
         ratingStore.registerLaunch()
     }
-    // Netflix-style launch gate: a profile is chosen on every app open, before the catalogue.
-    var profileGateOpen by rememberSaveable { mutableStateOf(true) }
     val screenStateHolder = rememberSaveableStateHolder()
     var selected by remember { mutableStateOf<Movie?>(null) }
     var movies by remember { mutableStateOf(emptyList<Movie>()) }
@@ -201,6 +196,15 @@ fun ZyvorApp() {
         if (!updateChecked && !showSplash) {
             updateChecked = true
             availableUpdate = ZyvorUpdateChecker.latest()
+        }
+    }
+    // A fresh install and every app update see the support card once, after the home
+    // screen is ready. The versionCode is stored, so later launches stay quiet.
+    LaunchedEffect(showSplash) {
+        if (!showSplash && supportPreferences.shouldPrompt(BuildConfig.VERSION_CODE)) {
+            supportPreferences.markPrompted(BuildConfig.VERSION_CODE)
+            supportPrompt = true
+            supportOpen = true
         }
     }
     val back = { when {
@@ -537,8 +541,7 @@ fun ZyvorApp() {
                                 artworkPool = (artworkPool + artwork).distinct().take(12)
                             }
                         },
-                        profile = activeProfile,
-                        onOpenProfiles = { profilesOpen = true },
+                        onOpenSupport = { supportPrompt = false; supportOpen = true },
                         onOpenSearch = {
                             searchReturn = false
                             searchOpen = true
@@ -624,92 +627,8 @@ fun ZyvorApp() {
             onManageProviders = { drawerOpen = false; tab = Tab.More; moreRoute = "providers" },
         )
     }
-    // Real artwork the app already loaded: provider covers plus catalogue backdrops.
-    val profileArtworks = remember(artworkPool, movies) {
-        (artworkPool + movies.map { movie -> movie.backdrop.ifBlank { movie.poster } })
-            .filter { it.isNotBlank() }
-            .distinct()
-            .take(12)
-    }
-    // Drawn before the profile dialogs so Manage Profiles, the editor and update alerts can
-    // open on top of it; choosing a profile is what lets the app through to the catalogue.
-    if (!showSplash && profileGateOpen && profiles.isNotEmpty()) {
-        ZyvorProfileGate(
-            profiles = profiles,
-            activeId = activeProfileId,
-            artworks = profileArtworks,
-            onSelect = { profile ->
-                ZyvorProfiles.setActive(profile.id)
-                profileGateOpen = false
-            },
-            onAdd = {
-                profileBeingEdited = null
-                profileEditorOpen = true
-            },
-            onManage = { profileManagerOpen = true },
-        )
-    }
-    if (profilesOpen) {
-        ZyvorProfileSwitcher(
-            profiles = profiles,
-            activeId = activeProfileId,
-            onSelect = { profile ->
-                ZyvorProfiles.setActive(profile.id)
-                profilesOpen = false
-            },
-            onAdd = {
-                profilesOpen = false
-                profileBeingEdited = null
-                profileEditorOpen = true
-            },
-            onManage = {
-                profilesOpen = false
-                profileManagerOpen = true
-            },
-            onDismiss = { profilesOpen = false },
-        )
-    }
-    if (profileManagerOpen) {
-        ZyvorProfileManager(
-            profiles = profiles,
-            activeId = activeProfileId,
-            onEdit = { profile ->
-                profileBeingEdited = profile
-                profileManagerOpen = false
-                profileEditorOpen = true
-            },
-            onDelete = { profile -> ZyvorProfiles.delete(profile.id) },
-            onAdd = {
-                profileBeingEdited = null
-                profileManagerOpen = false
-                profileEditorOpen = true
-            },
-            onBack = { profileManagerOpen = false },
-        )
-    }
-    if (profileEditorOpen) {
-        ZyvorProfileEditor(
-            initial = profileBeingEdited,
-            artworks = profileArtworks,
-            onSave = { name, avatarId, photoPath ->
-                val editing = profileBeingEdited
-                if (editing == null) {
-                    ZyvorProfiles.create(name, avatarId, photoPath)
-                } else {
-                    ZyvorProfiles.update(editing.copy(name = name, avatarId = avatarId, photoPath = photoPath))
-                }
-                profileEditorOpen = false
-                profileBeingEdited = null
-            },
-            onCancel = {
-                profileEditorOpen = false
-                profileBeingEdited = null
-            },
-        )
-    }
     availableUpdate?.let { update ->
-        // Held back until a profile is chosen, so the launch gate is never covered by it.
-        if (!showSplash && !profileGateOpen) {
+        if (!showSplash) {
             ZyvorUpdateDialog(update) { availableUpdate = null }
         }
     }
@@ -724,8 +643,8 @@ fun ZyvorApp() {
     // A provider that needs a human verification check shows the in-app browser instead of
     // failing: the mirror providers cannot return a single title without their Cloudflare
     // cookie, and silently cancelling the check kept them permanently empty. The dialog can
-    // always be dismissed, and nothing opens during the splash or the profile gate.
-    if (!showSplash && !profileGateOpen) {
+    // always be dismissed, and nothing opens during the splash.
+    if (!showSplash) {
         ProviderChallengeDialog(providerRuntime)
     }
     if (ratingPrompt && !showSplash) {
@@ -741,6 +660,12 @@ fun ZyvorApp() {
             modifier = Modifier.fillMaxSize(),
         )
     }
+    ZyvorSupportOverlay(
+        visible = supportOpen && !showSplash,
+        prompt = supportPrompt,
+        onDismiss = { supportOpen = false; supportPrompt = false },
+        onOpenFull = { supportPrompt = false },
+    )
     }
     }
 }

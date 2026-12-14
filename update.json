@@ -1,6 +1,6 @@
 {
-  "versionCode": 21,
-  "versionName": "1.0.20",
-  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.20.apk",
-  "notes": "ZYVOR 1.0.20 fixes NetflixMirror and PrimeMirror, which returned no titles. The in-app verification browser now opens so the mirror check can finish, and an old stored mirror address that Cloudflare blocks is removed. Mirror titles also load faster. MissAV is disabled in every provider source: it cannot be enabled, installed or updated. The README and More > About now link to the Orion Store listing. Everything from 1.0.19 is unchanged, including the adult content guard."
+  "versionCode": 22,
+  "versionName": "1.0.21",
+  "apkUrl": "https://raw.githubusercontent.com/akhilpal312-debug/ZYVOR/release-assets/ZYVOR-1.0.21.apk",
+  "notes": "ZYVOR 1.0.21 adds a premium Support ZYVOR feature. A heart action in the Home top bar opens a Donate screen with an animated emoji, rotating support messages and the developer's UPI QR code, which you can scan, save or share. A short support card appears once after a fresh install and once after each update. The Home top bar now shows only notifications and support; the profile avatar and profile selection gate were removed from the Home design, while stored profiles, watchlists and history are kept. Player, providers, search, downloads and navigation are unchanged."
 }
